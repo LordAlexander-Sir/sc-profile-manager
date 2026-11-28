@@ -124,12 +124,20 @@ def enumerate_devices() -> list[Device]:
 # Live polling (used by live.py)
 # --------------------------------------------------------------------------
 def create_dinput():
+    # 64-bit Windows: handles are pointer-sized. Without explicit restype/argtypes
+    # ctypes truncates them to 32-bit ints and DirectInput answers E_INVALIDARG.
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.GetModuleHandleW.restype = ctypes.c_void_p
+    k32.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
     dinput = ctypes.WinDLL("dinput8")
-    hinst = ctypes.windll.kernel32.GetModuleHandleW(None)
+    create = dinput.DirectInput8Create
+    create.restype = ctypes.c_long
+    create.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(GUID),
+                       ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p]
+    hinst = k32.GetModuleHandleW(None)
     di = ctypes.c_void_p()
     iid = _guid(IID_IDirectInput8W)
-    hr = dinput.DirectInput8Create(ctypes.c_void_p(hinst), 0x0800, ctypes.byref(iid),
-                                   ctypes.byref(di), None)
+    hr = create(hinst, 0x0800, ctypes.byref(iid), ctypes.byref(di), None)
     if hr != 0 or not di:
         raise OSError(f"DirectInput8Create failed (0x{hr & 0xFFFFFFFF:08X})")
     return di

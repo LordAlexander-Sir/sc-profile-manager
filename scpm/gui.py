@@ -103,7 +103,8 @@ class EditDialog(tk.Toplevel):
 
     def _detect(self):
         if not getattr(self.app, "live_ok", False):
-            self.detect_lbl.configure(text="Live input is not available (needs Windows and connected sticks).")
+            err = getattr(getattr(self.app, "reader", None), "error", "")
+            self.detect_lbl.configure(text=err or "Live input is not available (needs Windows and connected sticks).")
             return
         self.detect_lbl.configure(text="Waiting... press the button (or move the axis) you want for this action.")
         self._stop_detect()
