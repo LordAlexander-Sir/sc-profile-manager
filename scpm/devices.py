@@ -87,14 +87,7 @@ if sys.platform == "win32":
 def enumerate_devices() -> list[Device]:
     if sys.platform != "win32":
         return []
-    dinput = ctypes.WinDLL("dinput8")
-    hinst = ctypes.windll.kernel32.GetModuleHandleW(None)
-    di = ctypes.c_void_p()
-    iid = _guid(IID_IDirectInput8W)
-    hr = dinput.DirectInput8Create(ctypes.c_void_p(hinst), 0x0800, ctypes.byref(iid),
-                                   ctypes.byref(di), None)
-    if hr != 0 or not di:
-        raise OSError(f"DirectInput8Create failed (0x{hr & 0xFFFFFFFF:08X})")
+    di = create_dinput()
     found: list[tuple[GUID, GUID, str]] = []
 
     def cb(inst, _ref):
@@ -125,6 +118,123 @@ def enumerate_devices() -> list[Device]:
         out.append(dev)
     _vcall(di, 2, ctypes.c_ulong)(di)
     return out
+
+
+# --------------------------------------------------------------------------
+# Live polling (used by live.py)
+# --------------------------------------------------------------------------
+def create_dinput():
+    dinput = ctypes.WinDLL("dinput8")
+    hinst = ctypes.windll.kernel32.GetModuleHandleW(None)
+    di = ctypes.c_void_p()
+    iid = _guid(IID_IDirectInput8W)
+    hr = dinput.DirectInput8Create(ctypes.c_void_p(hinst), 0x0800, ctypes.byref(iid),
+                                   ctypes.byref(di), None)
+    if hr != 0 or not di:
+        raise OSError(f"DirectInput8Create failed (0x{hr & 0xFFFFFFFF:08X})")
+    return di
+
+
+def release(obj) -> None:
+    try:
+        _vcall(obj, 2, ctypes.c_ulong)(obj)
+    except Exception:
+        pass
+
+
+if sys.platform == "win32":
+    class DIOBJECTDATAFORMAT(ctypes.Structure):
+        _fields_ = [("pguid", ctypes.POINTER(GUID)), ("dwOfs", wintypes.DWORD),
+                    ("dwType", wintypes.DWORD), ("dwFlags", wintypes.DWORD)]
+
+    class DIDATAFORMAT(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("dwObjSize", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                    ("dwDataSize", wintypes.DWORD), ("dwNumObjs", wintypes.DWORD),
+                    ("rgodf", ctypes.POINTER(DIOBJECTDATAFORMAT))]
+
+    class DIJOYSTATE2(ctypes.Structure):
+        _fields_ = [("axes", ctypes.c_long * 6), ("sliders", ctypes.c_long * 2),
+                    ("povs", wintypes.DWORD * 4), ("buttons", ctypes.c_ubyte * 128),
+                    ("rest", ctypes.c_long * 24)]          # velocity/accel/force, unused
+
+    class DIPROPRANGE(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("dwHeaderSize", wintypes.DWORD),
+                    ("dwObj", wintypes.DWORD), ("dwHow", wintypes.DWORD),
+                    ("lMin", ctypes.c_long), ("lMax", ctypes.c_long)]
+
+    _AXIS_GUIDS = ["A36D02E0", "A36D02E1", "A36D02E2", "A36D02F4", "A36D02F5", "A36D02E3",
+                   "A36D02E4", "A36D02E4"]          # X Y Z Rx Ry Rz Slider Slider
+    _GUID_KEEP: list = []
+    _FORMAT = None
+
+    def _joystick2_format():
+        """Rebuild c_dfDIJoystick2 (it lives in dinput8.lib, not the DLL)."""
+        global _FORMAT
+        if _FORMAT is not None:
+            return _FORMAT
+        OPT, AXIS, POV, BTN, ANY, ASPECTPOS = 0x80000000, 0x3, 0x10, 0xC, 0x00FFFF00, 0x100
+        objs = []
+
+        def g(h):
+            gg = _guid(f"{h}-C9F3-11CF-BFC7-444553540000")
+            _GUID_KEEP.append(gg)
+            return ctypes.pointer(gg)
+        for i, h in enumerate(_AXIS_GUIDS):
+            objs.append(DIOBJECTDATAFORMAT(g(h), 4 * i, OPT | AXIS | ANY, ASPECTPOS))
+        for i in range(4):
+            objs.append(DIOBJECTDATAFORMAT(g("A36D02F2"), 32 + 4 * i, OPT | POV | ANY, 0))
+        for i in range(128):
+            objs.append(DIOBJECTDATAFORMAT(None, 48 + i, OPT | BTN | ANY, 0))
+        arr = (DIOBJECTDATAFORMAT * len(objs))(*objs)
+        _GUID_KEEP.append(arr)
+        fmt = DIDATAFORMAT(ctypes.sizeof(DIDATAFORMAT), ctypes.sizeof(DIOBJECTDATAFORMAT), 1,
+                           ctypes.sizeof(DIJOYSTATE2), len(objs),
+                           ctypes.cast(arr, ctypes.POINTER(DIOBJECTDATAFORMAT)))
+        _FORMAT = fmt
+        return fmt
+
+
+def open_for_polling(di, instance_guid: str, hwnd: int | None = None):
+    """Create, configure and acquire one device. Returns its pointer or None."""
+    create = _vcall(di, 3, ctypes.c_long, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p)
+    dev = ctypes.c_void_p()
+    if create(di, ctypes.byref(_guid(instance_guid.strip("{}"))), ctypes.byref(dev), None) != 0 or not dev:
+        return None
+    # IDirectInputDevice8W: 6 SetProperty, 7 Acquire, 11 SetDataFormat, 13 SetCooperativeLevel
+    if _vcall(dev, 11, ctypes.c_long, ctypes.POINTER(DIDATAFORMAT))(dev, ctypes.byref(_joystick2_format())) != 0:
+        release(dev)
+        return None
+    if hwnd:
+        DISCL_NONEXCLUSIVE, DISCL_BACKGROUND = 0x2, 0x8
+        _vcall(dev, 13, ctypes.c_long, wintypes.HWND, wintypes.DWORD)(
+            dev, hwnd, DISCL_NONEXCLUSIVE | DISCL_BACKGROUND)
+    rng = DIPROPRANGE(ctypes.sizeof(DIPROPRANGE), 16, 0, 0, 0, 65535)   # DIPH_DEVICE: all axes 0..65535
+    _vcall(dev, 6, ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p)(dev, ctypes.c_void_p(4), ctypes.byref(rng))
+    _vcall(dev, 7, ctypes.c_long)(dev)
+    return dev
+
+
+def read_state(dev):
+    """-> (axes[8] 0..65535, povs[4] (-1 = centred), set of pressed 1-based buttons) or None"""
+    _vcall(dev, 25, ctypes.c_long)(dev)                      # Poll
+    st = DIJOYSTATE2()
+    get = _vcall(dev, 9, ctypes.c_long, wintypes.DWORD, ctypes.c_void_p)
+    hr = get(dev, ctypes.sizeof(st), ctypes.byref(st))
+    if hr != 0:
+        _vcall(dev, 7, ctypes.c_long)(dev)                   # lost? re-acquire and try next time
+        return None
+    axes = [int(v) for v in st.axes] + [int(v) for v in st.sliders]
+    povs = [-1 if (p & 0xFFFF) == 0xFFFF else int(p) for p in st.povs]
+    buttons = {i + 1 for i, b in enumerate(st.buttons) if b & 0x80}
+    return axes, povs, buttons
+
+
+def release_device(dev) -> None:
+    try:
+        _vcall(dev, 8, ctypes.c_long)(dev)                   # Unacquire
+    except Exception:
+        pass
+    release(dev)
 
 
 # --------------------------------------------------------------------------

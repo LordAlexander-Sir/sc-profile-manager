@@ -90,10 +90,11 @@ class Profile:
         return out
 
     def joystick_slots(self) -> list[int]:
-        slots = {d["instance"] for d in self.devices() if d["type"] == "joystick"}
+        """js slots that matter: a device is recorded there, or something is bound to it."""
+        slots = {d["instance"] for d in self.devices() if d["type"] == "joystick" and d["name"]}
         for b in self.bindings().values():
-            for dev in b.inputs:
-                if dev.startswith("js"):
+            for dev, val in b.inputs.items():
+                if dev.startswith("js") and val:
                     slots.add(int(dev[2:]))
         return sorted(slots)
 

@@ -16,6 +16,13 @@ Gladiator NXT setup (right stick + left stick with THQ module).
   "VKBsim Gladiator NXT L THQ" entries can be told apart. Give each device a
   role once, tag which role each jsN slot in a profile was made for, and
   "Check order & fix profile" renumbers the slots if Windows reordered them.
+* **Live button lights**: press a stick button and every binding that uses
+  it lights green in the Bindings list (with a "Last pressed: js2 button22"
+  readout). Tick *Show only what the pressed button does* to filter the list
+  to that button. The **Controller test** tab shows all 128 buttons, the 8
+  axes and the hat of each device, like VKBDevCfg's Test tab, plus what the
+  held buttons do in your profile. In the edit dialog, *Detect* binds whatever
+  you press next.
 * **Patch check**: after a game update, reads `defaultProfile.xml` from
   `Data.p4k`, keeps a snapshot per build and reports new, removed and renamed
   actions, changed default keys, and which of *your* bindings now point at
@@ -65,6 +72,13 @@ before launching) fixes swapped sticks.
 `Data\Libs\Config\defaultProfile.xml` yourself and use
 *Use an extracted defaultProfile.xml*. The first run only stores a snapshot;
 the comparison starts with the next patch.
+
+**Finding a button**: open the profile on the Bindings tab, then just press
+buttons on the sticks. The row(s) using that button turn green and the list
+jumps to them. To go the other way (you see `button22` in a row and want to
+know which physical button it is), press buttons until that row lights up.
+Slot numbers follow the game's own `actionmaps.xml`, so js1/js2/js3 match
+what the game uses.
 
 ## Command line
 

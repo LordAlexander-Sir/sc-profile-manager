@@ -10,7 +10,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import backup, defaults, devices, ops
+from . import backup, defaults, devices, live, ops
 from .config import APP_NAME, Settings
 from .game import GameRunningError, find_channels, is_game_running
 from .profile import Profile
@@ -62,6 +62,12 @@ class EditDialog(tk.Toplevel):
                              "the game default. Default removes your override.",
                   wraplength=520, foreground="#555").grid(row=1, column=0, columnspan=6, sticky="w", padx=10)
         devs = ["kb1", "mo1"] + [f"js{i}" for i in slots] + ["gp1"]
+        self.app = master
+        self.detect_btn = ttk.Button(self, text="Detect: press a stick button or move an axis",
+                                     command=self._detect)
+        self.detect_btn.grid(row=100, column=0, columnspan=4, sticky="w", padx=10, pady=(4, 0))
+        self.detect_lbl = ttk.Label(self, foreground="#555")
+        self.detect_lbl.grid(row=101, column=0, columnspan=7, sticky="w", padx=10)
         dflt_short = {"kb": "kb", "mo": "mo", "js": "js", "gp": "gp"}
         for r, dev in enumerate(devs, start=2):
             ttk.Label(self, text=dev).grid(row=r, column=0, sticky="e", padx=(10, 4), pady=2)
@@ -88,11 +94,34 @@ class EditDialog(tk.Toplevel):
                     ttk.Label(self, text=f"game default: {dv}", foreground="#777").grid(
                         row=r, column=6, sticky="w", padx=(0, 10))
         bar = ttk.Frame(self)
-        bar.grid(row=99, column=0, columnspan=7, sticky="e", padx=10, pady=10)
+        bar.grid(row=102, column=0, columnspan=7, sticky="e", padx=10, pady=10)
         ttk.Button(bar, text="Cancel", command=self.destroy).pack(side="right")
         ttk.Button(bar, text="OK", command=self._ok).pack(side="right", padx=6)
+        self.bind("<Destroy>", lambda e: self._stop_detect() if e.widget is self else None)
         self.grab_set()
         self.wait_window(self)
+
+    def _detect(self):
+        if not getattr(self.app, "live_ok", False):
+            self.detect_lbl.configure(text="Live input is not available (needs Windows and connected sticks).")
+            return
+        self.detect_lbl.configure(text="Waiting... press the button (or move the axis) you want for this action.")
+        self._stop_detect()
+        self.app.live_listeners.append(self._on_live)
+
+    def _stop_detect(self):
+        if hasattr(self, "app") and self._on_live in getattr(self.app, "live_listeners", []):
+            self.app.live_listeners.remove(self._on_live)
+
+    def _on_live(self, _active, new):
+        for inp in new:
+            dev, val = inp.split("_", 1)
+            if dev in self.vars:
+                self.vars[dev].set(val)
+                self.detect_lbl.configure(text=f"Got {dev} {val}. Press Detect again to change it.")
+                self._stop_detect()
+                return
+            self.detect_lbl.configure(text=f"{dev} {val} pressed, but {dev} has no row here.")
 
     def _show(self, dev, lab):
         txt = {"set": "", "unbind": "(unbound)", "default": "(game default)"}[self.modes[dev]]
@@ -138,6 +167,8 @@ class EditDialog(tk.Toplevel):
 
 
 class App(tk.Tk):
+    READER = None   # tests swap in live.FakeReader
+
     def __init__(self):
         super().__init__()
         self.title(APP_NAME)
@@ -149,6 +180,20 @@ class App(tk.Tk):
         self.snapshot = None
         self.last_report = None
         self.jobs: queue.Queue = queue.Queue()
+        self.reader = (self.READER or live.Reader)()
+        self.tracker = live.Tracker()
+        self.live_ok = False
+        self.live_slots: dict[str, int] = {}
+        self.live_active: set[str] = set()
+        self.live_listeners: list = []
+        self.live_states: dict = {}
+        self.devs: list = []
+        self.lit_rows: set[str] = set()
+        self.input_rows: dict[str, list[str]] = {}
+        self.input_index: dict[str, list[str]] = {}
+        self.row_values: dict[str, list] = {}
+        self.input_filter = ""
+        self.last_press = ""
         try:
             ttk.Style(self).theme_use("vista" if sys.platform == "win32" else "clam")
         except tk.TclError:
@@ -172,12 +217,14 @@ class App(tk.Tk):
         self._build_backups_tab()
         self._build_devices_tab()
         self._build_patch_tab()
+        self._build_test_tab()
         self._build_settings_tab()
 
         self.refresh_channels()
         self.after(300, self.on_start)
         self.after(500, self.poll_game)
         self.after(200, self.poll_jobs)
+        self.after(600, self.poll_live)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
     # ------------------------------------------------------------------ util
@@ -253,6 +300,8 @@ class App(tk.Tk):
         self.load_backups()
         self.load_role_profiles()
         self.update_patch_info()
+        if hasattr(self, "test_box"):
+            self.start_live()
 
     def on_start(self):
         if not Path(self.settings.install_dir).exists():
@@ -276,6 +325,7 @@ class App(tk.Tk):
 
     def on_close(self):
         if self.confirm_discard():
+            self.reader.close()
             self.destroy()
 
     # ------------------------------------------------------------- bindings
@@ -299,9 +349,22 @@ class App(tk.Tk):
                         command=self.fill_bindings).pack(side="left", padx=8)
         self.save_btn = ttk.Button(bar, text="Save changes", command=self.save_profile, state="disabled")
         self.save_btn.pack(side="right")
-        ttk.Button(bar, text="Revert", width=8, command=self.select_profile).pack(side="right", padx=4)
+        ttk.Button(bar, text="Revert", command=self.select_profile).pack(side="right", padx=4)
 
-        self.bind_cols = ["map", "action", "kb1", "mo1", "js1", "js2", "js3", "gp1"]
+        lbar = ttk.Frame(f)
+        lbar.pack(fill="x", pady=(6, 0))
+        ttk.Label(lbar, text="Last pressed:").pack(side="left")
+        self.pressed_lbl = tk.Label(lbar, text="-", font=("Segoe UI", 10, "bold"), width=16, anchor="w")
+        self.pressed_lbl.pack(side="left", padx=4)
+        self.follow_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(lbar, text="Jump to it", variable=self.follow_var).pack(side="left", padx=6)
+        self.filter_pressed_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(lbar, text="Show only what the pressed button does", variable=self.filter_pressed_var,
+                        command=self._filter_toggled).pack(side="left", padx=6)
+        self.live_info = ttk.Label(lbar, foreground="#555")
+        self.live_info.pack(side="left", padx=10)
+
+        self.bind_cols = ["live", "map", "action", "kb1", "mo1", "js1", "js2", "js3", "gp1"]
         frame = ttk.Frame(f)
         frame.pack(fill="both", expand=True, pady=(8, 0))
         self.btree = ttk.Treeview(frame, columns=self.bind_cols, show="headings")
@@ -312,17 +375,19 @@ class App(tk.Tk):
         self.btree.bind("<Double-1>", lambda _e: self.edit_selected())
         self.btree.bind("<Return>", lambda _e: self.edit_selected())
         self.btree.tag_configure("changed", background="#fff4c2")
+        self.btree.tag_configure("live", background="#7be07b")
         self.bind_info = ttk.Label(f, foreground="#555")
         self.bind_info.pack(fill="x", pady=(6, 0))
         self.changed_keys: set = set()
 
     def _set_columns(self, slots: list[int]):
-        self.bind_cols = ["map", "action", "kb1", "mo1"] + [f"js{i}" for i in slots] + ["gp1"]
+        self.bind_cols = ["live", "map", "action", "kb1", "mo1"] + [f"js{i}" for i in slots] + ["gp1"]
         self.btree.configure(columns=self.bind_cols)
-        names = {"map": "Action map", "action": "Action", "kb1": "Keyboard", "mo1": "Mouse", "gp1": "Gamepad"}
+        names = {"live": "", "map": "Action map", "action": "Action", "kb1": "Keyboard", "mo1": "Mouse",
+                 "gp1": "Gamepad"}
         for c in self.bind_cols:
             self.btree.heading(c, text=names.get(c, c))
-            w = {"map": 170, "action": 230}.get(c, 110)
+            w = {"live": 34, "map": 160, "action": 230}.get(c, 105)
             self.btree.column(c, width=w, stretch=c in ("map", "action"))
 
     def load_profile_list(self):
@@ -375,23 +440,43 @@ class App(tk.Tk):
         if self.show_all_var.get() and self.snapshot:
             keys |= {tuple(k.split("/", 1)) for k in self.snapshot.actions}
         q = self.search_var.get().strip().lower()
+        flt = self.input_filter if self.filter_pressed_var.get() else ""
+        self.input_rows, self.row_values, self.lit_rows = {}, {}, set()
+        self.input_index = {}          # every binding, ignoring search/filter
+        for key, b in binds.items():
+            for dev, val in b.inputs.items():
+                if val:
+                    self.input_index.setdefault(f"{dev}_{val}", []).append("\x1f".join(key))
         n = 0
         for key in sorted(keys):
             b = binds.get(key)
-            vals = [key[0], key[1]]
-            for c in self.bind_cols[2:]:
+            vals = ["", key[0], key[1]]
+            inputs = []
+            for c in self.bind_cols[3:]:
                 if b and c in b.inputs:
                     vals.append(b.inputs[c] or "(unbound)")
+                    if b.inputs[c]:
+                        inputs.append(f"{c}_{b.inputs[c]}")
                 else:
                     vals.append("")
             if q and q not in " ".join(vals).lower():
                 continue
-            self.btree.insert("", "end", iid="\x1f".join(key), values=vals,
+            if flt and flt not in inputs:
+                continue
+            iid = "\x1f".join(key)
+            self.btree.insert("", "end", iid=iid, values=vals,
                               tags=("changed",) if key in self.changed_keys else ())
+            self.row_values[iid] = vals
+            for inp in inputs:
+                self.input_rows.setdefault(inp, []).append(iid)
             n += 1
-        devs = ", ".join(f"js{d['instance']} = {d['name']}" for d in self.prof.devices() if d["type"] == "joystick")
-        self.bind_info.configure(text=f"{n} actions shown.  {self.prof.path.name}   {devs}\n"
-                                      "Double-click a row to change it. Blank = game default.")
+        self._light_rows(self.live_active)
+        devs = ", ".join(f"js{d['instance']} = {d['name']}" for d in self.prof.devices()
+                         if d["type"] == "joystick" and d["name"])
+        extra = f"   Filter: {flt.replace('_', ' ', 1)}" if flt else ""
+        self.bind_info.configure(text=f"{n} actions shown.  {self.prof.path.name}   {devs}{extra}\n"
+                                      "Double-click a row to change it. Blank = game default. "
+                                      "Rows light green while you press their button.")
 
     def edit_selected(self):
         if not self.prof:
@@ -404,6 +489,7 @@ class App(tk.Tk):
         current = dict(b.inputs) if b else {}
         default = self.snapshot.actions.get("/".join(key)) if self.snapshot else None
         slots = self.prof.joystick_slots() or [1, 2, 3]
+        slots = sorted(set(slots) | set(self.live_slots.values()))
         dlg = EditDialog(self, self.prof, key, current, default, slots)
         if dlg.result is None:
             return
@@ -543,6 +629,7 @@ class App(tk.Tk):
         except Exception as e:  # noqa: BLE001
             self.devs = []
             self.dev_info.configure(text=f"Could not list controllers: {e}")
+            self.start_live()
             return
         rs = devices.RoleStore.load(self.settings.roles_file)
         for d in self.devs:
@@ -557,6 +644,7 @@ class App(tk.Tk):
         if not self.devs:
             msg = "No controllers found." + ("" if sys.platform == "win32" else " (Needs Windows.)")
         self.dev_info.configure(text=msg)
+        self.start_live()
 
     def assign_role(self):
         sel = self.dtree.selection()
@@ -628,6 +716,7 @@ class App(tk.Tk):
     # ---------------------------------------------------------- patch check
     def _build_patch_tab(self):
         f = ttk.Frame(self.nb, padding=8)
+        self.patch_tab = f
         self.nb.add(f, text="Patch check")
         bar = ttk.Frame(f)
         bar.pack(fill="x")
@@ -680,7 +769,7 @@ class App(tk.Tk):
             self.report_txt.insert("end", rep.to_text())
             self.fix_btn.configure(state="normal" if rep.renamed else "disabled")
             if rep.has_changes or rep.broken:
-                self.nb.select(3)
+                self.nb.select(self.patch_tab)
                 messagebox.showinfo(APP_NAME, "The game update changed default bindings. "
                                               "See the Patch check tab." + (
                                                   " Some of YOUR bindings point at actions that no longer exist."
@@ -709,6 +798,204 @@ class App(tk.Tk):
             messagebox.showinfo(APP_NAME, f"Moved {n} actions. Review them and press Save changes.")
         else:
             messagebox.showinfo(APP_NAME, "This profile had no bindings on the renamed actions.")
+
+    # ----------------------------------------------------------- live input
+    def start_live(self):
+        """(Re)open controllers for live lights; call after devices are listed."""
+        if sys.platform == "win32":
+            try:
+                self.reader.hwnd = int(self.wm_frame(), 16)
+            except Exception:
+                pass
+        self.reader.open(self.devs)
+        src = None
+        if self.ch.actionmaps.exists():
+            try:
+                src = Profile(self.ch.actionmaps)   # written by the game: its real slot order
+            except Exception:
+                src = None
+        src = src or self.prof
+        self.live_slots = live.assign_slots(src.devices() if src else [], self.devs)
+        self.tracker = live.Tracker()
+        self.live_ok = bool(self.devs) and not self.reader.error
+        if self.reader.error:
+            self.live_info.configure(text=self.reader.error)
+        elif self.devs:
+            self.live_info.configure(text="Live: press any stick button to find its bindings.")
+        self.fill_test_devices()
+
+    def poll_live(self):
+        try:
+            if self.live_ok:
+                self.live_states = self.reader.poll()
+                active, new = self.tracker.update(self.live_states, self.live_slots)
+                if active != self.live_active or new:
+                    self.on_live(active, new)
+                elif self.nb.select() == str(self.test_tab):
+                    self.update_test_view()
+        except Exception as e:  # noqa: BLE001
+            self.live_ok = False
+            self.live_info.configure(text=f"Live input stopped: {e}")
+        self.after(30, self.poll_live)
+
+    def on_live(self, active: set[str], new: list[str]):
+        self.live_active = active
+        presses = [i for i in new if "_button" in i or "_hat" in i] or new
+        if presses:
+            last = presses[-1]
+            self.last_press = last
+            n = len(self.input_index.get(last, []))
+            self.pressed_lbl.configure(text=last.replace("_", " ", 1), fg="#0a0")
+            self.live_info.configure(text=f"{n} binding(s) in this profile use it." if not
+                                     self.filter_pressed_var.get() else "")
+            if self.filter_pressed_var.get() and last != self.input_filter:
+                self.input_filter = last
+                self.fill_bindings()
+            elif self.follow_var.get() and self.input_rows.get(last):
+                self.btree.see(self.input_rows[last][0])
+        elif not active:
+            self.pressed_lbl.configure(fg="#555")
+        self._light_rows(active)
+        self.update_test_view()
+        for cb in list(self.live_listeners):
+            cb(active, new)
+
+    def _light_rows(self, active: set[str]):
+        want = {iid for inp in active for iid in self.input_rows.get(inp, [])}
+        for iid in self.lit_rows - want:
+            if self.btree.exists(iid):
+                vals = self.row_values[iid]
+                vals[0] = ""
+                key = tuple(iid.split("\x1f", 1))
+                self.btree.item(iid, values=vals, tags=("changed",) if key in self.changed_keys else ())
+        for iid in want - self.lit_rows:
+            if self.btree.exists(iid):
+                vals = self.row_values[iid]
+                vals[0] = "●"
+                self.btree.item(iid, values=vals, tags=("live",))
+        self.lit_rows = want
+
+    def _filter_toggled(self):
+        if not self.filter_pressed_var.get():
+            self.input_filter = ""
+        self.fill_bindings()
+
+    # ------------------------------------------------------------ test tab
+    def _build_test_tab(self):
+        f = ttk.Frame(self.nb, padding=8)
+        self.test_tab = f
+        self.nb.add(f, text="Controller test")
+        bar = ttk.Frame(f)
+        bar.pack(fill="x")
+        ttk.Label(bar, text="Device:").pack(side="left")
+        self.test_var = tk.StringVar()
+        self.test_box = ttk.Combobox(bar, textvariable=self.test_var, width=60, state="readonly")
+        self.test_box.pack(side="left", padx=4)
+        self.test_box.bind("<<ComboboxSelected>>", lambda _e: self.draw_test_grid())
+        self.test_auto = tk.BooleanVar(value=True)
+        ttk.Checkbutton(bar, text="Switch to the device I press", variable=self.test_auto).pack(side="left", padx=8)
+        body = ttk.Frame(f)
+        body.pack(fill="both", expand=True, pady=6)
+        self.test_canvas = tk.Canvas(body, width=760, height=420, background="#2b2b2b", highlightthickness=0)
+        self.test_canvas.pack(side="left", fill="y")
+        right = ttk.Frame(body)
+        right.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        ttk.Label(right, text="Held now, and what it does in this profile:").pack(anchor="w")
+        self.test_last = ttk.Label(right, font=("Segoe UI", 11, "bold"))
+        self.test_last.pack(anchor="w", pady=(2, 4))
+        self.test_list = tk.Listbox(right, height=20)
+        self.test_list.pack(fill="both", expand=True)
+        self.test_items: dict = {}
+        self.test_dev = None
+
+    def fill_test_devices(self):
+        items = []
+        for d in sorted(self.devs, key=lambda d: self.live_slots.get(d.instance_guid, d.order)):
+            slot = self.live_slots.get(d.instance_guid, d.order)
+            items.append(f"js{slot}: {d.name}  (axes {d.axes}, buttons {d.buttons}, hats {d.povs})")
+        self.test_box["values"] = items
+        if items and self.test_var.get() not in items:
+            self.test_var.set(items[0])
+        self.draw_test_grid()
+
+    def _test_device(self):
+        label = self.test_var.get()
+        for d in self.devs:
+            if label.startswith(f"js{self.live_slots.get(d.instance_guid, d.order)}:"):
+                return d
+        return None
+
+    def draw_test_grid(self):
+        c = self.test_canvas
+        c.delete("all")
+        self.test_items = {"buttons": {}, "axes": {}, "hats": {}}
+        dev = self._test_device()
+        self.test_dev = dev
+        if not dev:
+            c.create_text(380, 200, text="No controllers found (needs Windows).", fill="#ccc")
+            return
+        nbtn = min(max(dev.buttons, 1), 128)
+        cols = 16
+        for i in range(nbtn):
+            r, k = divmod(i, cols)
+            x, y = 14 + k * 46, 14 + r * 30
+            c.create_text(x + 14, y + 8, text=str(i + 1), fill="#ddd", anchor="e", font=("Segoe UI", 8))
+            self.test_items["buttons"][i + 1] = c.create_oval(x + 18, y + 1, x + 32, y + 15,
+                                                              fill="#666", outline="#999")
+        y0 = 14 + ((nbtn - 1) // cols + 1) * 30 + 10
+        for i, name in enumerate(live.AXES):
+            y = y0 + i * 20
+            c.create_text(60, y + 7, text=name, fill="#ddd", anchor="e", font=("Segoe UI", 8))
+            c.create_rectangle(66, y, 366, y + 14, outline="#999")
+            self.test_items["axes"][i] = c.create_rectangle(66, y, 66, y + 14, fill="#4a90d9", width=0)
+        for i in range(max(dev.povs, 1)):
+            x = 430 + i * 80
+            c.create_text(x + 30, y0 - 2, text=f"hat{i + 1}", fill="#ddd", anchor="s", font=("Segoe UI", 8))
+            self.test_items["hats"][i] = c.create_text(x + 30, y0 + 30, text="·", fill="#ddd",
+                                                       font=("Segoe UI", 20, "bold"))
+        c.configure(height=y0 + 8 * 20 + 10)
+        self.update_test_view(force=True)
+
+    def update_test_view(self, force=False):
+        if self.test_auto.get() and not force:
+            newest = [i for i in self.live_active if "_button" in i]
+            if newest:
+                slot = newest[0].split("_", 1)[0]
+                if self.test_dev is None or f"js{self.live_slots.get(self.test_dev.instance_guid)}" != slot:
+                    for v in self.test_box["values"]:
+                        if v.startswith(slot + ":"):
+                            self.test_var.set(v)
+                            self.draw_test_grid()
+                            return
+        dev = self.test_dev
+        if not dev or not self.test_items.get("buttons"):
+            return
+        st = self.live_states.get(dev.instance_guid) if self.live_ok else None
+        if st is None:
+            return
+        c = self.test_canvas
+        for b, item in self.test_items["buttons"].items():
+            c.itemconfigure(item, fill="#ff3030" if b in st.buttons else "#666")
+        for i, item in self.test_items["axes"].items():
+            x0, y0, _x1, y1 = c.coords(item)
+            c.coords(item, x0, y0, x0 + 300 * st.axes[i] / 65535, y1)
+        arrows = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
+        for i, item in self.test_items["hats"].items():
+            d = live.hat_dirs(st.povs[i])
+            c.itemconfigure(item, text="".join(arrows[x] for x in d) or "·")
+        slot = f"js{self.live_slots.get(dev.instance_guid, dev.order)}"
+        held = sorted(i for i in self.live_active if i.startswith(slot + "_"))
+        if held != getattr(self, "_test_shown", None):
+            self._test_shown = held
+            if held:
+                self.test_last.configure(text=", ".join(h.split("_", 1)[1] for h in held))
+                self.test_list.delete(0, "end")
+                for h in held:
+                    rows = self.input_index.get(h, [])
+                    for iid in rows:
+                        self.test_list.insert("end", f"{h.split('_', 1)[1]:>10}  ->  {iid.replace(chr(31), ' / ')}")
+                    if not rows:
+                        self.test_list.insert("end", f"{h.split('_', 1)[1]:>10}  ->  (not bound in this profile)")
 
     # -------------------------------------------------------------- settings
     def _build_settings_tab(self):
