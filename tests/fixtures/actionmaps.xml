@@ -1,0 +1,13 @@
+<ActionMaps>
+ <ActionProfiles version="1" optionsVersion="2" rebindVersion="2" profileName="default">
+  <deviceoptions name=" VKBsim Gladiator NXT R    {0200231D-0000-0000-0000-504944564944}"/>
+  <options type="keyboard" instance="1" Product="Keyboard  {6F1D2B61-D5A0-11CF-BFC7-444553540000}"/>
+  <options type="joystick" instance="1" Product=" VKBsim Gladiator NXT R    {0200231D-0000-0000-0000-504944564944}"/>
+  <modifiers/>
+  <actionmap name="spaceship_movement">
+   <action name="v_pitch">
+    <rebind input="js1_y"/>
+   </action>
+  </actionmap>
+ </ActionProfiles>
+</ActionMaps>

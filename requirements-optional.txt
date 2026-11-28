@@ -1,0 +1,2 @@
+# Only needed if the patch check cannot read Data.p4k on its own (zstd-compressed entry, Python < 3.14)
+zstandard

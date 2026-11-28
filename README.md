@@ -1,0 +1,88 @@
+# SC Profile Manager
+
+A small Windows tool for Star Citizen control profiles, built for a VKB
+Gladiator NXT setup (right stick + left stick with THQ module).
+
+* **Backup & restore**: copies your exported profiles
+  (`controls\mappings\layout_*.xml`), the live `actionmaps.xml` and
+  `attributes.xml` to `Documents\SC Profile Manager\Backups\<LIVE|PTU>`,
+  outside the USER folder. One click puts them back after a USER wipe.
+  A backup is also taken automatically at start-up whenever your files changed.
+* **Edit bindings**: view every binding per device (keyboard, mouse, js1..jsN,
+  gamepad), change, unbind or reset them, then save. Saving is refused while
+  `StarCitizen.exe` runs, and the old file is always copied aside first.
+* **Device order safety**: lists controllers in Windows (DirectInput) order
+  with axis/button/hat counts, so the two identically named
+  "VKBsim Gladiator NXT L THQ" entries can be told apart. Give each device a
+  role once, tag which role each jsN slot in a profile was made for, and
+  "Check order & fix profile" renumbers the slots if Windows reordered them.
+* **Patch check**: after a game update, reads `defaultProfile.xml` from
+  `Data.p4k`, keeps a snapshot per build and reports new, removed and renamed
+  actions, changed default keys, and which of *your* bindings now point at
+  actions that no longer exist. Renamed actions can be moved over in one click.
+
+## Run it
+
+1. Install Python 3.12 or newer from <https://www.python.org/downloads/>
+   (tick **Add python.exe to PATH**). Nothing else is required.
+2. Download this repository (Code > Download ZIP) and unzip it anywhere.
+3. Double-click **`run.bat`**.
+4. If your game isn't in `C:\Program Files\Roberts Space Industries\StarCitizen`,
+   set the folder on the **Settings** tab (the folder that contains `LIVE`).
+
+Prefer a single .exe? Run `build_exe.bat`, or download the
+`SCProfileManager-exe` artifact from the repository's Actions tab.
+
+## Typical use
+
+**Before anything else**: Backups tab > *Back up now*.
+
+**After a USER folder wipe**: start the tool (game closed) > Backups >
+pick the newest backup > *Restore selected* > start the game.
+
+**Changing a binding**: Bindings tab > pick `actionmaps.xml (active in game)`
+to change what the game loads at launch, or an exported `layout_*.xml` and then
+load it in game via *Options > Keybindings > Control Profiles*. Double-click a
+row, type the input (`button5`, `x`, `rotz`, `lalt+f`), OK, *Save changes*.
+Tick *Show unbound game actions* to bind something you haven't bound yet
+(needs one patch-check snapshot).
+
+**Device order**: Devices tab > select each controller and assign a role
+(Right stick / Left stick / THQ). Not sure which "L THQ" entry is which?
+Open `joy.cpl`, press a button and see which one reacts; the stick and the
+THQ module report different axis/button counts. Then, under step 2, say which
+role each jsN slot of your profile is for and press *Save slot roles*. From
+then on *Check order & fix profile* (or `run.bat fix-order actionmaps --yes`
+before launching) fixes swapped sticks.
+
+> The js numbers shown are *predicted* from Windows' DirectInput order, which
+> is what games normally follow. After the first launch, compare with
+> in-game Keybindings once to confirm it matches on your PC.
+
+**Patch check**: runs by itself when the game build changes. If it cannot read
+`Data.p4k` directly, either `py -m pip install zstandard`, or set
+`unp4k.exe` on the Settings tab, or extract
+`Data\Libs\Config\defaultProfile.xml` yourself and use
+*Use an extracted defaultProfile.xml*. The first run only stores a snapshot;
+the comparison starts with the next patch.
+
+## Command line
+
+```
+run.bat backup --label "before 4.5"
+run.bat list-backups
+run.bat restore 2026-11-28_201500_before_4.5
+run.bat show layout_VKB3-23_exported --filter pitch
+run.bat set actionmaps spaceship_movement v_pitch js1 y
+run.bat devices
+run.bat fix-order actionmaps --yes
+run.bat patch-check [--file defaultProfile.xml] [--force]
+```
+Add `--channel PTU` to work on PTU.
+
+## Development
+
+```
+py -m pip install pytest
+py -m pytest
+```

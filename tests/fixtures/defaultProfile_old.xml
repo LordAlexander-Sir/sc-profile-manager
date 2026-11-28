@@ -1,0 +1,11 @@
+<profile version="1" optionsVersion="2" rebindVersion="2">
+ <actionmap name="spaceship_movement" UILabel="@ui_CGSpaceFlightMovement">
+  <action name="v_pitch" keyboard=" " mouse="maxis_y" joystick="y" gamepad="thumbry" UILabel="@ui_CIPitch"/>
+  <action name="v_strafe_forward" keyboard="w" joystick=" " UILabel="@ui_CIStrafeForward"/>
+  <action name="v_ifcs_toggle_cruise_control" keyboard="c" UILabel="@ui_CICruise"/>
+ </actionmap>
+ <actionmap name="spaceship_weapons" UILabel="@ui_CGWeapons">
+  <action name="v_attack1_group1" mouse="mouse1" joystick="button1" UILabel="@ui_CIFire1"/>
+  <action name="v_old_action" keyboard="g" UILabel="@ui_CIOldThing"/>
+ </actionmap>
+</profile>
