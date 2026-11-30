@@ -98,6 +98,33 @@ class Profile:
                     slots.add(int(dev[2:]))
         return sorted(slots)
 
+    def tuning(self) -> list[dict]:
+        """Axis tuning the game saved (Advanced Controls Customization):
+        <deviceoptions name=..><option input="x" deadzone="0.05"/></deviceoptions> and
+        <options type="joystick" instance="1"><flight_move_pitch invert="1"/>..</options>.
+        Returns rows {device, target, setting, value}."""
+        rows = []
+        for do in self.container.findall("deviceoptions"):
+            dev = re.sub(r"\s*\{[0-9A-Fa-f-]+\}\s*$", "", (do.get("name") or "").strip())
+            for opt in do.findall("option"):
+                for k, v in opt.attrib.items():
+                    if k != "input":
+                        rows.append({"device": dev, "target": f"axis {opt.get('input', '')}",
+                                     "setting": k, "value": v})
+        for o in self.container.findall("options"):
+            t, inst = o.get("type", ""), o.get("instance", "")
+            name = re.sub(r"\s*\{[0-9A-Fa-f-]+\}\s*$", "", (o.get("Product") or "").strip())
+            short = {"joystick": "js", "keyboard": "kb", "mouse": "mo", "gamepad": "gp"}.get(t, t)
+            dev = f"{name} ({short}{inst})" if name else f"{t} {inst}".strip()
+            for grp in o:
+                for k, v in grp.attrib.items():
+                    rows.append({"device": dev, "target": grp.tag, "setting": k, "value": v})
+                for curve in grp.findall("nonlinearity_curve"):
+                    pts = [f"{pt.get('in')}->{pt.get('out')}" for pt in curve.findall("point")]
+                    rows.append({"device": dev, "target": grp.tag, "setting": "nonlinearity_curve",
+                                 "value": ", ".join(pts) or "(empty)"})
+        return rows
+
     # ---- reading ------------------------------------------------------
     def bindings(self) -> dict[tuple[str, str], Binding]:
         out: dict[tuple[str, str], Binding] = {}

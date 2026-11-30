@@ -1,0 +1,586 @@
+{
+  "_about": "Help text shown in SC Profile Manager. 'summary' is the one-line version shown on hover and under the list; 'details' is shown when you press More. Add your own notes in Documents\\SC Profile Manager\\descriptions.json using the same layout: anything there wins over this file. Action keys can be the bare action name (v_pitch) or map/action (spaceship_movement/v_pitch).",
+  "words": {
+    "ifcs": "IFCS",
+    "esp": "ESP",
+    "mfd": "MFD",
+    "mfds": "MFDs",
+    "qdrive": "quantum drive",
+    "hud": "HUD",
+    "ui": "UI",
+    "eva": "EVA",
+    "ptt": "push-to-talk",
+    "voip": "VOIP",
+    "foip": "FOIP",
+    "fwd": "forward",
+    "bwd": "backward",
+    "abs": "absolute",
+    "rel": "relative",
+    "rot": "rotation",
+    "cm": "countermeasure",
+    "atc": "ATC",
+    "pip": "PIP",
+    "gforce": "G-force",
+    "nav": "NAV",
+    "scm": "SCM",
+    "pc": "",
+    "v": "",
+    "attack1": "fire",
+    "toggle": "toggle",
+    "mobi": "mobiGlas"
+  },
+  "maps": {
+    "seat_general": {
+      "title": "Seat (any vehicle)",
+      "summary": "Things you can do while sitting in any seat: get up, eject, flight-ready, and similar."
+    },
+    "spaceship_general": {
+      "title": "Ship: general",
+      "summary": "General ship controls such as doors, lights, power and leaving the seat."
+    },
+    "spaceship_view": {
+      "title": "Ship: view and camera",
+      "summary": "Looking around from the cockpit, zoom, free look and third-person camera."
+    },
+    "spaceship_movement": {
+      "title": "Ship: flight",
+      "summary": "Flying the ship: pitch, yaw, roll, strafing, throttle, boost, brakes and flight-assist modes.",
+      "details": "This is the map your sticks matter most for. Rotation (pitch/yaw/roll) usually lives on the right stick, translation (strafe) and throttle on the left stick or THQ."
+    },
+    "spaceship_quantum": {
+      "title": "Ship: quantum travel",
+      "summary": "Quantum drive: entering quantum mode and jumping to a selected destination."
+    },
+    "spaceship_docking": {
+      "title": "Ship: docking",
+      "summary": "Docking mode and docking camera controls."
+    },
+    "spaceship_targeting": {
+      "title": "Ship: targeting",
+      "summary": "Picking, cycling and locking targets."
+    },
+    "spaceship_targeting_advanced": {
+      "title": "Ship: advanced targeting",
+      "summary": "Extra targeting functions such as pinning targets and cycling sub-components."
+    },
+    "spaceship_target_hailing": {
+      "title": "Ship: hailing",
+      "summary": "Hailing (calling) the ship or station you have targeted."
+    },
+    "spaceship_radar": {
+      "title": "Ship: radar",
+      "summary": "Radar and ping controls."
+    },
+    "spaceship_scanning": {
+      "title": "Ship: scanning",
+      "summary": "Scanning mode: scanning targets and the area around you."
+    },
+    "spaceship_mining": {
+      "title": "Ship: mining",
+      "summary": "Mining mode: laser power, modules and fracturing."
+    },
+    "spaceship_salvage": {
+      "title": "Ship: salvage",
+      "summary": "Salvage mode: salvage heads and beam controls."
+    },
+    "spaceship_weapons": {
+      "title": "Ship: weapons",
+      "summary": "Firing guns, weapon groups and gimbal modes."
+    },
+    "spaceship_missiles": {
+      "title": "Ship: missiles",
+      "summary": "Arming, choosing and launching missiles and torpedoes."
+    },
+    "spaceship_defensive": {
+      "title": "Ship: countermeasures",
+      "summary": "Decoys (flares) and noise (chaff) countermeasures."
+    },
+    "spaceship_auto_weapons": {
+      "title": "Ship: turrets on auto",
+      "summary": "Controls for AI-controlled / auto turrets."
+    },
+    "spaceship_power": {
+      "title": "Ship: power",
+      "summary": "Power management: turning systems on and off and sharing power between them."
+    },
+    "spaceship_hud": {
+      "title": "Ship: HUD and screens",
+      "summary": "Cockpit screens (MFDs), HUD and interaction with displays."
+    },
+    "turret_movement": {
+      "title": "Turret: movement",
+      "summary": "Aiming a manned turret."
+    },
+    "turret_advanced": {
+      "title": "Turret: advanced",
+      "summary": "Extra turret controls: gyro stabilisation, speed limiter, recentring."
+    },
+    "vehicle_general": {
+      "title": "Ground vehicle: general",
+      "summary": "General controls for ground vehicles."
+    },
+    "vehicle_driver": {
+      "title": "Ground vehicle: driving",
+      "summary": "Driving ground vehicles: steering, throttle, brakes."
+    },
+    "vehicle_mfd": {
+      "title": "Vehicle screens",
+      "summary": "Navigating the multi-function displays in vehicles."
+    },
+    "lights_controller": {
+      "title": "Lights",
+      "summary": "Headlights and interior lights."
+    },
+    "player": {
+      "title": "On foot",
+      "summary": "Walking, running, jumping, interacting and fighting on foot."
+    },
+    "player_choice": {
+      "title": "Interaction menu",
+      "summary": "The inner-thought / interaction menu (the hold-F style menu)."
+    },
+    "player_emotes": {
+      "title": "Emotes",
+      "summary": "Character emotes and gestures."
+    },
+    "player_input_optical_tracking": {
+      "title": "Head and face tracking",
+      "summary": "Face/head tracking (TrackIR, Tobii, webcam) controls."
+    },
+    "zero_gravity_eva": {
+      "title": "EVA (spacewalk)",
+      "summary": "Moving in zero gravity outside a ship."
+    },
+    "zero_gravity_traversal": {
+      "title": "Zero-G movement",
+      "summary": "Pushing off and moving through zero-gravity interiors."
+    },
+    "tractor_beam": {
+      "title": "Tractor beam",
+      "summary": "Using a hand or ship tractor beam to move objects."
+    },
+    "mapui": {
+      "title": "Star map",
+      "summary": "Moving around and zooming in the star map."
+    },
+    "mobiglas": {
+      "title": "mobiGlas",
+      "summary": "Opening and using your wrist computer."
+    },
+    "stopwatch": {
+      "title": "Stopwatch",
+      "summary": "Race / stopwatch controls."
+    },
+    "ui_textfield": {
+      "title": "Text fields",
+      "summary": "Keys used while typing in text boxes."
+    },
+    "default": {
+      "title": "General",
+      "summary": "Controls that work everywhere, such as menus, chat and screenshots."
+    },
+    "debug": {
+      "title": "Debug",
+      "summary": "Developer and debug functions. Usually safe to leave alone."
+    },
+    "flycam": {
+      "title": "Free camera",
+      "summary": "Free-fly camera controls (director mode / screenshots)."
+    },
+    "spectator": {
+      "title": "Spectator",
+      "summary": "Spectator camera controls."
+    }
+  },
+  "actions": {
+    "v_pitch": {
+      "summary": "Nose up and down (axis).",
+      "details": "Usually the forward/back movement of your main stick (joystick axis y). If the nose goes the wrong way, use Invert in the game's options rather than rebinding. A small deadzone helps if the ship drifts with your hand off the stick."
+    },
+    "v_yaw": {
+      "summary": "Nose left and right without rolling (axis).",
+      "details": "Most pilots put this on the stick twist (rotz) or on pedals. Yaw is slower than roll on most ships, so many people roll-then-pitch to turn."
+    },
+    "v_roll": {
+      "summary": "Roll the ship around its nose (axis).",
+      "details": "Usually the left/right movement of your main stick (axis x). Some pilots swap roll and yaw (roll on twist, yaw on x) for dogfighting."
+    },
+    "v_pitch_up": {
+      "summary": "Nose up while held (button)."
+    },
+    "v_pitch_down": {
+      "summary": "Nose down while held (button)."
+    },
+    "v_yaw_left": {
+      "summary": "Nose left while held (button)."
+    },
+    "v_yaw_right": {
+      "summary": "Nose right while held (button)."
+    },
+    "v_roll_left": {
+      "summary": "Roll left while held (button)."
+    },
+    "v_roll_right": {
+      "summary": "Roll right while held (button)."
+    },
+    "v_strafe_forward": {
+      "summary": "Thrust forward while held (button).",
+      "details": "The keyboard W of flying. With a throttle axis you normally use the longitudinal strafe axis instead and leave this on the keyboard as a backup."
+    },
+    "v_strafe_back": {
+      "summary": "Thrust backward while held (button)."
+    },
+    "v_strafe_left": {
+      "summary": "Slide left without turning (button)."
+    },
+    "v_strafe_right": {
+      "summary": "Slide right without turning (button)."
+    },
+    "v_strafe_up": {
+      "summary": "Slide straight up (button)."
+    },
+    "v_strafe_down": {
+      "summary": "Slide straight down (button)."
+    },
+    "v_strafe_longitudinal": {
+      "summary": "Forward/back thrust on an axis (your throttle).",
+      "details": "Put this on the throttle axis of the THQ or the left stick's y axis. Whether the axis centre means 'stop' or the bottom means 'stop' depends on the throttle mode options in the game."
+    },
+    "v_strafe_lateral": {
+      "summary": "Left/right sliding on an axis.",
+      "details": "Common on the left stick's x axis or a thumb mini-stick. Lets you circle a target while keeping your nose on it."
+    },
+    "v_strafe_vertical": {
+      "summary": "Up/down sliding on an axis.",
+      "details": "Common on the left stick's twist or a thumb mini-stick. Very useful for landing: slide down without pointing the nose at the ground."
+    },
+    "v_afterburner": {
+      "summary": "Boost: extra thrust while held, using boost fuel.",
+      "details": "Boost raises acceleration and rotation rates for a short time. It drains a separate boost reserve that refills when you let go."
+    },
+    "v_space_brake": {
+      "summary": "Space brake: bring the ship to a stop as fast as it can.",
+      "details": "Fires the thrusters against your current motion. Uses boost fuel on many ships."
+    },
+    "v_ifcs_toggle_vector_decoupling": {
+      "summary": "Decoupled mode on/off: the ship keeps drifting the way it was going when you turn.",
+      "details": "Coupled (normal): the flight computer pushes the ship where the nose points. Decoupled: your movement and your nose are separate, like a real spacecraft, so you can fly sideways and shoot behind you. Easy to switch on by accident, which feels like the ship 'stopped listening'."
+    },
+    "v_ifcs_toggle_cruise_control": {
+      "summary": "Cruise control: hold the current speed without holding the throttle.",
+      "details": "Handy for long flights with a centre-zero throttle. Touching the throttle again usually cancels it."
+    },
+    "v_ifcs_toggle_gforce_safety": {
+      "summary": "G-force safety on/off: limits manoeuvres so the pilot does not black out.",
+      "details": "On (default): the flight computer stops you from pulling enough G to black out. Off: sharper turns are possible but you can grey out or black out."
+    },
+    "v_ifcs_toggle_esp": {
+      "summary": "ESP on/off: slows your aim down near a target to help you track it.",
+      "details": "Enhanced Stick Precision dampens your rotation when your aim is close to a target. Some stick pilots switch it off because it fights fine stick movements."
+    },
+    "v_toggle_landing_system": {
+      "summary": "Landing gear up/down."
+    },
+    "v_autoland": {
+      "summary": "Auto-land on an assigned landing pad (hold)."
+    },
+    "v_toggle_qdrive_engagement": {
+      "summary": "Start the quantum jump to the selected destination (hold)."
+    },
+    "v_toggle_quantum_mode": {
+      "summary": "Switch the ship into quantum travel mode (spool the drive)."
+    },
+    "v_flightready": {
+      "summary": "Flight ready: power on the ship, engines and systems in one go."
+    },
+    "v_eject": {
+      "summary": "Eject from the seat (hold). Emergency exit from a damaged ship."
+    },
+    "v_emergency_exit": {
+      "summary": "Leave the seat in a hurry."
+    },
+    "v_attack1_group1": {
+      "summary": "Fire weapon group 1 (usually the main guns).",
+      "details": "On a VKB Gladiator this is normally the trigger (button1). The second trigger stage is often bound to group 2 so a full pull fires everything."
+    },
+    "v_attack1_group2": {
+      "summary": "Fire weapon group 2.",
+      "details": "Often the second trigger stage or a thumb button."
+    },
+    "v_weapon_countermeasure_decoy_launch": {
+      "summary": "Launch decoys (flares) against heat-seeking missiles."
+    },
+    "v_weapon_countermeasure_noise_launch": {
+      "summary": "Launch noise (chaff) against radar/EM-seeking missiles."
+    },
+    "v_view_freelook_mode": {
+      "summary": "Free look: look around the cockpit without turning the ship (hold)."
+    },
+    "v_view_cycle_fwd": {
+      "summary": "Switch between first-person and third-person views."
+    },
+    "v_view_zoom_in": {
+      "summary": "Zoom the view in."
+    },
+    "v_view_zoom_out": {
+      "summary": "Zoom the view out."
+    }
+  },
+  "topics": {
+    "column.live": {
+      "title": "Live light",
+      "summary": "A green dot appears here while you hold the button or move the axis this row uses."
+    },
+    "column.map": {
+      "title": "Action map",
+      "summary": "Which group of controls this action belongs to, e.g. Ship: flight or On foot.",
+      "details": "Star Citizen groups actions into action maps. The same button can do different things in different maps (flying vs. walking) without clashing."
+    },
+    "column.action": {
+      "title": "Action",
+      "summary": "What the control does. Hover a row for a one-line description; select it to read more below."
+    },
+    "column.kb1": {
+      "title": "Keyboard",
+      "summary": "The key bound on the keyboard. Blank means the game default is used.",
+      "details": "Keys can include modifiers, e.g. lalt+c means left Alt + C."
+    },
+    "column.mo1": {
+      "title": "Mouse",
+      "summary": "The mouse button or mouse axis bound to this action. Blank means the game default."
+    },
+    "column.js": {
+      "title": "Joystick slot",
+      "summary": "What is bound on this joystick slot (js1, js2, ...). Blank means the game default.",
+      "details": "Star Citizen numbers controllers js1, js2, js3 in the order it sees them. Your two 'L THQ' entries look identical, so if they swap places your left-hand bindings move to the wrong device. The Devices tab shows which physical device each slot is and can fix the order.\n\nInputs look like button5, x / y (stick left-right / forward-back), rotz (twist), z / slider1 (throttle), hat1_up."
+    },
+    "column.gp1": {
+      "title": "Gamepad",
+      "summary": "What is bound on an Xbox-style gamepad. Blank means the game default."
+    },
+    "value.unbound": {
+      "title": "(unbound)",
+      "summary": "You cleared this on purpose: the game default is switched off on this device."
+    },
+    "app.channel": {
+      "title": "Channel",
+      "summary": "Which game install to work on: LIVE, PTU, EPTU, and so on.",
+      "details": "Each channel has its own USER folder, bindings and backups. Switching here does not touch the game."
+    },
+    "app.profile": {
+      "title": "Profile",
+      "summary": "Which bindings file to show and edit.",
+      "details": "actionmaps.xml is what the game uses right now (it loads it at launch). The layout_..._exported.xml files are profiles exported from the game's Control Profiles menu: edit one here, then load it in game under Options > Keybindings > Control Profiles."
+    },
+    "app.search": {
+      "title": "Search",
+      "summary": "Filter the list by action name, description, action map or bound input (e.g. button5)."
+    },
+    "app.show_unbound": {
+      "title": "Show unbound game actions",
+      "summary": "Also list actions you have not changed, so you can bind them.",
+      "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
+    },
+    "app.game_ids": {
+      "title": "Game IDs",
+      "summary": "Show the game's internal names (v_strafe_forward) instead of friendly names.",
+      "details": "Useful when comparing with the XML files, forum posts or the in-game console."
+    },
+    "app.save_changes": {
+      "title": "Save changes",
+      "summary": "Write your edits to the profile file. The previous version is backed up first.",
+      "details": "Saving is blocked while Star Citizen is running, because the game rewrites the file when it closes and would undo your edits."
+    },
+    "app.revert": {
+      "title": "Revert",
+      "summary": "Throw away unsaved edits and reload the file from disk."
+    },
+    "app.jump": {
+      "title": "Jump to it",
+      "summary": "When you press a stick button, scroll the list to the first action it triggers."
+    },
+    "app.filter_pressed": {
+      "title": "Show only what the pressed button does",
+      "summary": "Hide everything except the actions bound to the last button you pressed."
+    },
+    "app.backup_now": {
+      "title": "Back up now",
+      "summary": "Copy your bindings and exported profiles to the backups folder, with an optional label.",
+      "details": "Backups live outside the game's USER folder, so they survive a USER wipe or a reinstall."
+    },
+    "app.restore": {
+      "title": "Restore selected",
+      "summary": "Put the files from the selected backup back into the game.",
+      "details": "Your current files are copied aside first, so a restore can itself be undone. Close the game before restoring."
+    },
+    "app.safety_copies": {
+      "title": "Show safety copies",
+      "summary": "Also list the automatic copies made before every save and restore."
+    },
+    "app.backups_folder": {
+      "title": "Open backups folder",
+      "summary": "Open the folder where backups are kept in Explorer."
+    },
+    "app.refresh_devices": {
+      "title": "Refresh",
+      "summary": "List the controllers Windows sees right now."
+    },
+    "app.role": {
+      "title": "Role",
+      "summary": "A name for what a controller is for (Right stick, Left stick, THQ...).",
+      "details": "Roles let the app recognise each device even when Windows changes their order or ID, for example after plugging them into different USB ports."
+    },
+    "app.assign_role": {
+      "title": "Assign role to selected",
+      "summary": "Remember the chosen role for the selected controller."
+    },
+    "app.slot_roles": {
+      "title": "Save slot roles",
+      "summary": "Record which physical device each js slot in this profile was made for."
+    },
+    "app.check_order": {
+      "title": "Check order and fix profile",
+      "summary": "Compare your devices' current order with what this profile expects, and renumber the profile if they differ.",
+      "details": "Fixes the classic problem where Windows swaps two sticks and all bindings land on the wrong one. The file is backed up before it is changed."
+    },
+    "app.patch_check": {
+      "title": "Check now",
+      "summary": "Read the default bindings from the game files and compare them with the last game version.",
+      "details": "Shows new, removed, renamed and changed actions after a patch, and points out your own bindings that a patch broke. It also loads the game's own names and descriptions for every action."
+    },
+    "app.patch_from_file": {
+      "title": "Use an extracted defaultProfile.xml",
+      "summary": "Run the patch check from a defaultProfile.xml you pulled out of the game yourself."
+    },
+    "app.move_renamed": {
+      "title": "Move bindings of renamed actions",
+      "summary": "Carry your bindings over to actions the patch renamed."
+    },
+    "app.snapshots_folder": {
+      "title": "Open snapshots folder",
+      "summary": "Open the folder with the saved default bindings of each game version."
+    },
+    "app.test_switch": {
+      "title": "Switch to the device I press",
+      "summary": "Show whichever controller you last pressed a button on."
+    },
+    "app.game_text": {
+      "title": "Game descriptions",
+      "summary": "Names and descriptions copied from the game's own text.",
+      "details": "They come from Data.p4k (Data\\Localization\\english\\global.ini) and are refreshed automatically after each patch check. If they could not be read, the app falls back to its own descriptions and to tidied-up internal names."
+    },
+    "app.install_dir": {
+      "title": "Star Citizen folder",
+      "summary": "The game's install folder: the one that contains LIVE and PTU.",
+      "details": "Usually C:\\Program Files\\Roberts Space Industries\\StarCitizen. Everything else (USER folder, Data.p4k, build number) is found from here."
+    },
+    "app.data_dir": {
+      "title": "Where backups and snapshots are kept",
+      "summary": "This app's own folder for backups, default-binding snapshots and device roles.",
+      "details": "Keep it outside the game's USER folder so a USER wipe does not delete it. Default: Documents\\SC Profile Manager. Put it in a cloud-synced folder if you want backups on another PC too."
+    },
+    "app.unp4k_path": {
+      "title": "unp4k.exe (optional)",
+      "summary": "Only needed if the app cannot read the game's Data.p4k by itself.",
+      "details": "unp4k is a community tool that unpacks Data.p4k. Leave this blank unless the patch check reports that it could not read defaultProfile.xml."
+    },
+    "app.auto_backup_on_start": {
+      "title": "Back up automatically at start-up",
+      "summary": "Each time the app opens, make a backup if your binding files changed since the last one."
+    },
+    "app.patch_check_on_start": {
+      "title": "Patch check at start-up",
+      "summary": "Each time the app opens after a game update, compare the new default bindings with the old ones."
+    },
+    "app.keep_auto_backups": {
+      "title": "Safety copies to keep",
+      "summary": "How many automatic safety copies to keep before the oldest are deleted.",
+      "details": "Only the automatic copies made before saves and restores are trimmed. Backups you made yourself are never deleted."
+    },
+    "edit.unbind": {
+      "title": "Unbind",
+      "summary": "Clear this device for this action, including the game's default."
+    },
+    "edit.default": {
+      "title": "Default",
+      "summary": "Remove your change so the game's default binding applies again."
+    },
+    "edit.capture": {
+      "title": "Capture",
+      "summary": "Press a key (with Shift/Ctrl/Alt if you like) to fill in the keyboard binding."
+    },
+    "edit.detect": {
+      "title": "Detect",
+      "summary": "Press a stick button or move an axis and it is filled in on the right js row."
+    },
+    "tuning.invert": {
+      "title": "Invert",
+      "summary": "Reverses the direction of the axis (1 = inverted).",
+      "details": "Typical use: pitch inverted so pulling back raises the nose the other way, or a throttle that reads backwards."
+    },
+    "tuning.deadzone": {
+      "title": "Deadzone",
+      "summary": "How far you can move the axis from centre before the game reacts (0 to 1).",
+      "details": "0.05 means the first 5% of travel is ignored. Raise it if the ship drifts with your hand off the stick; keep it low for precise aiming. VKB sticks are very precise, so most people need little or none here. A deadzone can also be set in VKBDevCfg; use one or the other, not both, or they add up."
+    },
+    "tuning.saturation": {
+      "title": "Saturation",
+      "summary": "How much of the axis travel reaches full output (0 to 1).",
+      "details": "0.9 means you hit 100% at 90% of the physical travel. Lower it if you cannot quite reach full deflection."
+    },
+    "tuning.exponent": {
+      "title": "Exponent (curve)",
+      "summary": "Bends the axis response: above 1 gives finer control near centre and fast response at the edges.",
+      "details": "1 is linear. 1.5 to 2.5 is common for pitch/yaw/roll on a stick for precise aiming. A custom curve (nonlinearity_curve) overrides this."
+    },
+    "tuning.nonlinearity_curve": {
+      "title": "Custom curve",
+      "summary": "A hand-drawn response curve made of points (in -> out).",
+      "details": "Each point says: at this much stick movement (in), give this much output (out). Set it in game under Options > Keybindings > Advanced Controls Customization."
+    },
+    "tuning.sensitivity": {
+      "title": "Sensitivity",
+      "summary": "Multiplies the axis output; above 1 is more twitchy, below 1 is calmer."
+    },
+    "tuning.group": {
+      "title": "Option group",
+      "summary": "Which in-game control this tuning applies to, e.g. flight_move_pitch is the pitch axis when flying.",
+      "details": "These are set in game under Options > Keybindings > Advanced Controls Customization, and saved in actionmaps.xml. This tab shows them read-only."
+    },
+    "app.help": {
+      "title": "Help",
+      "summary": "What each tab is for. Hover almost anything for a one-line summary; right-click it, press ⓘ or press More for the full story.",
+      "details": "Tips:\n- Bindings: select a row to read what that action does in the panel under the list.\n- Settings: every setting has its summary under it and ⓘ for more.\n- Your own notes can replace any text (Settings > Edit my own notes)."
+    },
+    "app.reload_text": {
+      "title": "Reload game descriptions",
+      "summary": "Read the game's names and descriptions from Data.p4k again."
+    },
+    "app.my_notes": {
+      "title": "Edit my own notes",
+      "summary": "Open your personal descriptions file, where you can add or replace any help text.",
+      "details": "The file is descriptions.json in this app's data folder, so it is backed up with everything else and survives a USER wipe. Restart the app after editing it."
+    },
+    "tab.bindings": {
+      "summary": "See and change what every key, button and axis does, with a plain-language description of each action."
+    },
+    "tab.backups": {
+      "summary": "Back up and restore your bindings so a USER folder wipe costs you nothing."
+    },
+    "tab.devices": {
+      "summary": "Tell your sticks apart and fix the js1/js2/js3 order when Windows shuffles them."
+    },
+    "tab.patch_check": {
+      "summary": "After a game update: what changed in the default bindings and which of yours broke."
+    },
+    "tab.controller_test": {
+      "summary": "Press buttons and move axes to see their numbers and what they do in your profile."
+    },
+    "tab.stick_tuning": {
+      "summary": "Deadzones, curves and inversions saved in your profile, with what each one means."
+    },
+    "tab.settings": {
+      "summary": "Where the game and your backups are, and what the app does at start-up."
+    }
+  }
+}
