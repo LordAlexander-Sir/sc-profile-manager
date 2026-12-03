@@ -68,7 +68,8 @@ def _find_eocd(f, filesize: int) -> tuple[int, int]:
     return cd_off, cd_size
 
 
-def read_p4k_entry(p4k: Path, names: list[bytes] = ENTRY_NAMES) -> bytes:
+def read_p4k_entry(p4k: Path, names: list[bytes] = ENTRY_NAMES, xml: bool = True) -> bytes:
+    """Read one file out of Data.p4k. `names` are the accepted entry paths."""
     size = p4k.stat().st_size
     with open(p4k, "rb") as f:
         cd_off, cd_size = _find_eocd(f, size)
@@ -81,7 +82,8 @@ def read_p4k_entry(p4k: Path, names: list[bytes] = ENTRY_NAMES) -> bytes:
             if pos >= 0:
                 break
         if pos < 0:
-            raise ExtractError("defaultProfile.xml not found in Data.p4k")
+            short = names[0].decode().replace("\\", "/").rsplit("/", 1)[-1]
+            raise ExtractError(f"{short} not found in Data.p4k")
         ent = pos - 46
         method = struct.unpack_from("<H", cd, ent + 10)[0]
         csize, usize, nlen, xlen = struct.unpack_from("<IIHH", cd, ent + 20)
@@ -112,22 +114,24 @@ def read_p4k_entry(p4k: Path, names: list[bytes] = ENTRY_NAMES) -> bytes:
         data = _zstd_decompress(raw, usize)
     else:
         raise ExtractError(f"unsupported compression method {method}")
-    if not (cryxml.is_cryxml(data) or data.lstrip()[:1] == b"<"):
+    if xml and not (cryxml.is_cryxml(data) or data.lstrip()[:1] == b"<"):
         raise ExtractError("entry looks encrypted or unreadable")
     return data
 
 
-def extract_with_unp4k(p4k: Path, unp4k: Path) -> bytes:
+def extract_with_unp4k(p4k: Path, unp4k: Path, filename: str = "defaultProfile.xml",
+                       prefer: str = "") -> bytes:
     if not Path(unp4k).exists():
         raise ExtractError(f"unp4k not found at {unp4k}")
     tmp = Path(tempfile.mkdtemp(prefix="scpm_"))
     try:
-        subprocess.run([str(unp4k), str(p4k), "defaultProfile.xml"], cwd=tmp,
+        subprocess.run([str(unp4k), str(p4k), filename], cwd=tmp,
                        capture_output=True, timeout=1800,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        hits = [p for p in tmp.rglob("*") if p.name.lower() == "defaultprofile.xml"]
+        hits = [p for p in tmp.rglob("*") if p.name.lower() == filename.lower()]
+        hits.sort(key=lambda p: prefer.lower() not in str(p).lower())
         if not hits:
-            raise ExtractError("unp4k ran but did not produce defaultProfile.xml")
+            raise ExtractError(f"unp4k ran but did not produce {filename}")
         return hits[0].read_bytes()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -183,7 +187,9 @@ def parse_defaults(data: bytes) -> dict[str, dict]:
             key = f"{mname}/{ac.get('name', '')}"
             entry = {short: _device_value(ac, attr) for attr, short in DEVICE_ATTRS.items()}
             entry["label"] = ac.get("UILabel", "")
+            entry["desc"] = ac.get("UIDescription", "")
             entry["category"] = am.get("UICategory", "") or am.get("UILabel", "")
+            entry["map_label"] = am.get("UILabel", "")
             actions[key] = entry
     return actions
 

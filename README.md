@@ -80,6 +80,25 @@ know which physical button it is), press buttons until that row lights up.
 Slot numbers follow the game's own `actionmaps.xml`, so js1/js2/js3 match
 what the game uses.
 
+## What does this setting do?
+
+Every action, option and button explains itself:
+
+- **Bindings**: actions show the game's own names (e.g. "Toggle Decoupled Mode" instead of
+  `v_ifcs_toggle_vector_decoupling`). Hover a row for a one-line summary; select it to read it in the
+  **What does it do?** panel, and press **More** for details, the game default, where to find it in the
+  game's menus, and the internal ID. Hover a column title (js1, js2...) to see which device it is.
+  Tick **Game IDs** to see the internal names again. Search also matches descriptions.
+- **Stick tuning** tab: the deadzones, curves and inversions saved in your profile, each explained.
+- **Settings**: a short description under every setting, and ⓘ for the full story.
+- Buttons and checkboxes: hover for a summary, right-click for more. **Help** (top right) lists what each tab is for.
+
+Where the text comes from: the game's own names and descriptions are read from `Data.p4k`
+(`Data\Localization\english\global.ini`) after the patch check has run once, and saved next to the
+default-binding snapshots. On top of that the app ships its own plain-language help in
+`scpm/data/descriptions.json`. You can add or replace any text with your own notes
+(**Settings > Edit my own notes...**, saved as `descriptions.json` in the data folder).
+
 ## Command line
 
 ```
