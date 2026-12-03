@@ -180,3 +180,11 @@ def test_config_interfaces():
           vkb.HidInfo("b", 0x231D, 0x0211, 0x2189, feature_len=0),
           vkb.HidInfo("c", 0x1234, 0x0001, 1, feature_len=129)]
     assert {k: [h.path for h in v] for k, v in vkbread.config_interfaces(hs).items()} == {0x0211: ["a"]}
+
+
+def test_library_folder_ignores_double_spaces(tmp_path):
+    lib = vkb.VkbLibrary(tmp_path / "VKB")
+    lib.add(None, "VKBsim Gladiator NXT L  THQ", data=vkb.cfg_encrypt(make_block()))
+    lib.add(None, "VKBsim Gladiator NXT L THQ", data=vkb.cfg_encrypt(make_block(fill=2)))
+    assert lib.devices() == ["VKBsim Gladiator NXT L THQ"]
+    assert len(lib.entries("VKBsim Gladiator NXT L  THQ")) == 2

@@ -273,6 +273,7 @@ class LibEntry:
 
 
 def _safe(name: str) -> str:
+    name = " ".join(name.split())          # "NXT L  THQ" and "NXT L THQ" are the same stick
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")
     return name or "Unknown device"
 

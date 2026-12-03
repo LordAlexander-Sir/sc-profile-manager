@@ -108,7 +108,7 @@ class VkbTab(ttk.Frame):
 
     def stick_names(self) -> list[str]:
         """One name per physical VKB device (both halves of a split stick share one)."""
-        names = []
+        names: list[str] = []
         for d in self.vkb_devs():
             if d.name not in names:
                 names.append(d.name)

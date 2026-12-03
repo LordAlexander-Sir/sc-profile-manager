@@ -126,7 +126,7 @@ def _list() -> list[HidInfo]:
             info = HidInfo(path, attr.VendorID, attr.ProductID, attr.VersionNumber)
             sbuf = ctypes.create_unicode_buffer(128)
             if hid.HidD_GetProductString(h, sbuf, ctypes.sizeof(sbuf)):
-                info.product = sbuf.value.strip()
+                info.product = " ".join(sbuf.value.split())   # the L THQ reports "NXT L  THQ"
             pp = ctypes.c_void_p()
             if hid.HidD_GetPreparsedData(h, ctypes.byref(pp)):
                 caps = HIDP_CAPS()
