@@ -612,7 +612,7 @@
     },
     "vkb.read": {
       "title": "Back up from stick (experimental)",
-      "summary": "Read the settings stored on each VKB stick and save them as a .cfg, without opening VKBDevCfg. Read-only.",
+      "summary": "Read the settings stored on the selected VKB stick (or every stick, if none is selected) and save them as a .cfg, without opening VKBDevCfg. Read-only.",
       "details": "Off until you turn it on in Settings. It does what VKBDevCfg's Get then Save do. Close VKBDevCfg first. The file appears in the backups list below and loads in VKBDevCfg with Load."
     },
     "vkb.import": {

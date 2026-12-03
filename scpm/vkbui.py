@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -84,7 +85,7 @@ class VkbTab(ttk.Frame):
         cols = ("device", "saved", "label", "firmware", "check", "note")
         self.ltree = ttk.Treeview(low, columns=cols, show="headings", height=8)
         for c, w, t in zip(cols, (220, 140, 180, 70, 90, 300),
-                           ("Device", "Saved", "Label", "Firmware", "Check", "Note")):
+                           ("Device", "Saved", "Label", "Saved under fw", "Check", "Note")):
             self.ltree.heading(c, text=t)
             self.ltree.column(c, width=w, stretch=c == "note")
         self.ltree.pack(fill="both", expand=True, pady=6)
@@ -203,6 +204,13 @@ class VkbTab(ttk.Frame):
             messagebox.showinfo(APP_NAME, "No VKB stick with a settings channel was found. Press Refresh, "
                                           "or back up with VKBDevCfg (Get, then Save) and import the file.")
             return
+        sel_pids = {vkb.vid_pid(d.product_guid)[1] for d in self.vkb_devs()
+                    if d.instance_guid in self.dtree.selection()}
+        if sel_pids:                           # only the selected stick(s); none selected = all
+            by_pid = {p: hs for p, hs in by_pid.items() if p in sel_pids}
+            if not by_pid:
+                messagebox.showinfo(APP_NAME, "The selected stick has no settings channel the app can read.")
+                return
         names = {pid: (next((h.product for h in hs if h.product), "") or f"VKB PID {pid:04X}")
                  for pid, hs in by_pid.items()}
         if not messagebox.askokcancel(
@@ -212,23 +220,32 @@ class VkbTab(ttk.Frame):
                           "EVO R, not yet on your sticks; if a read fails nothing is saved.\n\n"
                           "Close VKBDevCfg first. Continue?"):
             return
-        done, failed = [], []
+        done, failed, diag = [], [], []
         for pid, hs in by_pid.items():
+            log: list[str] = []
             try:
-                r = vkbread.read_stick(hs)
+                r = vkbread.read_stick(hs, log)
             except Exception as e:  # noqa: BLE001
                 failed.append(f"{names[pid]}: {e}")
+                diag += [f"== {names[pid]} (PID {pid:04X}) ==", *log, f"result: {e}", ""]
                 continue
             e, new = self.lib.add(None, names[pid], label="read from stick", data=r.to_cfg(), suffix=".cfg")
-            done.append(f"{names[pid]}: firmware {r.firmware}"
+            done.append(f"{names[pid]}: settings last saved under firmware {r.firmware}"
                         + ("" if new else " (unchanged since the last backup, not stored twice)"))
+        diag_path = None
+        if diag:
+            d = self.lib.root / "_diagnostics"
+            d.mkdir(parents=True, exist_ok=True)
+            diag_path = d / f"stick read {time.strftime('%Y-%m-%d %H%M%S')}.txt"
+            diag_path.write_text(f"SC Profile Manager {__version__}\n\n" + "\n".join(diag), encoding="utf-8")
         self.refresh_library()
         msg = ""
         if done:
             msg += "Backed up:\n" + "\n".join(done) + "\n\nThe files load in VKBDevCfg with Load."
         if failed:
             msg += ("\n\n" if msg else "") + "Could not read:\n" + "\n".join(failed) + \
-                   "\n\nUse Get, then Save in VKBDevCfg, and import the file instead."
+                   "\n\nUse Get, then Save in VKBDevCfg, and import the file instead." + \
+                   (f"\n\nDetails were written to:\n{diag_path}" if diag_path else "")
         (messagebox.showwarning if failed else messagebox.showinfo)(APP_NAME, msg)
 
     # ---------------------------------------------------------------- library

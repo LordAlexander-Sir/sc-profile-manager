@@ -77,12 +77,15 @@ class Transport:
         pass
 
 
-def _long_read_once(t: Transport, cmd: int, delay: float) -> bytes:
+def _long_read_once(t: Transport, cmd: int, delay: float, log: list | None = None) -> bytes:
     size = ALLOWED_READS[cmd]
     t.set_feature(read_request(cmd))
     time.sleep(0.004 + delay)
     rx = t.get_feature()
     prefix, rcmd, rsize, raddr, rcrc = struct.unpack_from("<BBHHH", rx, 1)
+    if log is not None:
+        log.append(f"request 0x{cmd:02X} size 0x{size:X}: reply header {rx[1:1 + HDR_LEN].hex(' ')}"
+                   f" (size 0x{rsize:X})")
     if prefix != 0x5A or rcmd != (cmd | FLAG_LONG_READ) or raddr != 0:
         raise StaleReply(rx[:1 + HDR_LEN].hex(" "))
     want = min(size, rsize)
@@ -95,12 +98,12 @@ def _long_read_once(t: Transport, cmd: int, delay: float) -> bytes:
     return bytes(data)
 
 
-def long_read(t: Transport, cmd: int, tries: int = 4, delay: float = 0.02) -> bytes:
+def long_read(t: Transport, cmd: int, tries: int = 4, delay: float = 0.02, log: list | None = None) -> bytes:
     """The first request after READ_CPUID gets a stale answer; check the echo and retry."""
     last = None
     for _ in range(tries):
         try:
-            return _long_read_once(t, cmd, delay)
+            return _long_read_once(t, cmd, delay, log)
         except StaleReply as e:
             last = e
             time.sleep(0.05)
@@ -117,17 +120,28 @@ class StickRead:
         return vkb.cfg_encrypt(self.block)
 
 
-def read_settings(t: Transport) -> StickRead:
-    reply = long_read(t, CMD_READ_CPUID)
+def _valid(block: bytes) -> bool:
+    return (len(block) >= 16 and block[:2] == b"\xff\xff"
+            and vkb.crc32_stm32(block[8:]) == struct.unpack_from("<I", block, 4)[0])
+
+
+def read_settings(t: Transport, log: list | None = None) -> StickRead:
+    """Read and decrypt the settings block. `log` collects what happened, for a
+    diagnostics file when a stick answers in a way this code does not expect."""
+    log = [] if log is None else log
+    reply = long_read(t, CMD_READ_CPUID, log=log)
+    log.append(f"id reply: {len(reply)} bytes")
     token = vkb.rc4(reply[0x58:0x68], CPUID_KEY)
-    cipher = long_read(t, CMD_READ_EEPROM)
+    cipher = long_read(t, CMD_READ_EEPROM, log=log)
+    log.append(f"settings reply: {len(cipher)} bytes, starts {cipher[:16].hex(' ')}")
     block = vkb.rc4(cipher, token[:15])
-    if block[:2] != b"\xff\xff":
-        raise ReadError("the data read does not look like VKB settings; nothing was saved")
-    if vkb.crc32_stm32(block[8:]) != struct.unpack_from("<I", block, 4)[0]:
-        raise ReadError("the settings read failed their checksum; nothing was saved. "
-                        "Use Get and Save in VKBDevCfg instead.")
-    return StickRead(block, vkb.firmware_text(struct.unpack_from("<H", block, 8)[0]), block[2])
+    log.append(f"decrypted starts {block[:16].hex(' ')}")
+    for cand in (block, cipher):               # some devices might not encrypt the block
+        if _valid(cand):
+            return StickRead(cand, vkb.firmware_text(struct.unpack_from("<H", cand, 8)[0]), cand[2])
+    if block[:2] == b"\xff\xff":
+        raise ReadError("the settings read failed their checksum; nothing was saved")
+    raise ReadError("the data read does not look like VKB settings; nothing was saved")
 
 
 # --------------------------------------------------------------- Windows
@@ -178,20 +192,23 @@ def config_interfaces(hids: list[vkb.HidInfo]) -> dict[int, list[vkb.HidInfo]]:
     return out
 
 
-def read_stick(hids_for_pid: list[vkb.HidInfo]) -> StickRead:
+def read_stick(hids_for_pid: list[vkb.HidInfo], log: list | None = None) -> StickRead:
     """Try each candidate interface of one physical stick until one answers."""
     if sys.platform != "win32":
         raise ReadError("Reading from the stick needs Windows.")
     if vkb.is_vkbdevcfg_running():
         raise ReadError("Close VKBDevCfg first, so the two programs don't talk to the stick at once.")
+    log = [] if log is None else log
     errors = []
     for h in hids_for_pid:
+        log.append(f"interface {h.path} (feature report {h.feature_len} B, firmware {h.firmware})")
         t = None
         try:
             t = WinTransport(h.path)
-            return read_settings(t)
+            return read_settings(t, log)
         except (ReadError, OSError) as e:
             errors.append(str(e))
+            log.append(f"failed: {e}")
         finally:
             if t:
                 t.close()
