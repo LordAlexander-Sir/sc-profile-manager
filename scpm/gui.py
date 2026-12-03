@@ -10,12 +10,13 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import backup, defaults, devices, gametext, live, ops
+from . import backup, defaults, devices, gametext, live, ops, vkb
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry
 from .helpui import InfoPanel, Tooltip, info_button, popup, tip
 from .game import GameRunningError, find_channels, is_game_running
 from .profile import Profile
+from .vkbui import VkbTab
 
 ROLE_SUGGESTIONS = ["Right stick", "Left stick", "THQ", "Pedals", "Throttle", "Other"]
 
@@ -254,6 +255,8 @@ class App(tk.Tk):
         self._build_devices_tab()
         self._build_patch_tab()
         self._build_test_tab()
+        self.vkb_tab = VkbTab(self.nb, self)
+        self.nb.add(self.vkb_tab, text="VKB")
         self._build_tuning_tab()
         self._build_settings_tab()
         Tooltip(self.nb, self._tab_tip)
@@ -820,6 +823,8 @@ class App(tk.Tk):
             msg = "No controllers found." + ("" if sys.platform == "win32" else " (Needs Windows.)")
         self.dev_info.configure(text=msg)
         self.start_live()
+        if hasattr(self, "vkb_tab"):
+            self.vkb_tab.refresh_devices()
 
     def assign_role(self):
         sel = self.dtree.selection()
@@ -1087,9 +1092,12 @@ class App(tk.Tk):
 
     def fill_test_devices(self):
         items = []
+        halves = vkb.half_labels(self.devs)
         for d in sorted(self.devs, key=lambda d: self.live_slots.get(d.instance_guid, d.order)):
             slot = self.live_slots.get(d.instance_guid, d.order)
-            items.append(f"js{slot}: {d.name}  (axes {d.axes}, buttons {d.buttons}, hats {d.povs})")
+            pid = f", PID {vkb.pid_text(d)}" if vkb.is_vkb(d) else ""
+            items.append(f"js{slot}: {vkb.display_name(d, halves)}  (axes {d.axes}, buttons {d.buttons}, "
+                         f"hats {d.povs}{pid})")
         self.test_box["values"] = items
         if items and self.test_var.get() not in items:
             self.test_var.set(items[0])
@@ -1105,7 +1113,7 @@ class App(tk.Tk):
     def draw_test_grid(self):
         c = self.test_canvas
         c.delete("all")
-        self.test_items = {"buttons": {}, "axes": {}, "hats": {}}
+        self.test_items = {"buttons": {}, "axes": {}, "hats": {}, "axis_vals": {}}
         dev = self._test_device()
         self.test_dev = dev
         if not dev:
@@ -1125,6 +1133,9 @@ class App(tk.Tk):
             c.create_text(60, y + 7, text=name, fill="#ddd", anchor="e", font=("Segoe UI", 8))
             c.create_rectangle(66, y, 366, y + 14, outline="#999")
             self.test_items["axes"][i] = c.create_rectangle(66, y, 66, y + 14, fill="#4a90d9", width=0)
+            c.create_line(216, y, 216, y + 14, fill="#999")
+            self.test_items["axis_vals"][i] = c.create_text(372, y + 7, text="", fill="#ddd", anchor="w",
+                                                            font=("Consolas", 8))
         for i in range(max(dev.povs, 1)):
             x = 430 + i * 80
             c.create_text(x + 30, y0 - 2, text=f"hat{i + 1}", fill="#ddd", anchor="s", font=("Segoe UI", 8))
@@ -1156,6 +1167,8 @@ class App(tk.Tk):
         for i, item in self.test_items["axes"].items():
             x0, y0, _x1, y1 = c.coords(item)
             c.coords(item, x0, y0, x0 + 300 * st.axes[i] / 65535, y1)
+            if i in self.test_items["axis_vals"]:
+                c.itemconfigure(self.test_items["axis_vals"][i], text=f"{st.axes[i]:5d}")
         arrows = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
         for i, item in self.test_items["hats"].items():
             d = live.hat_dirs(st.povs[i])
@@ -1256,7 +1269,8 @@ class App(tk.Tk):
                                                                  padx=6, pady=(0, 6))
             info_button(f, lambda: self.help.topic(f"app.{key}")).grid(row=row - 1, column=3, padx=(4, 0))
 
-        for key, kind in (("install_dir", "dir"), ("data_dir", "dir"), ("unp4k_path", "file")):
+        for key, kind in (("install_dir", "dir"), ("data_dir", "dir"), ("unp4k_path", "file"),
+                          ("vkbdevcfg_path", "file")):
             ttk.Label(f, text=self.help.topic(f"app.{key}").title).grid(row=r, column=0, sticky="w", pady=(4, 0))
             v = tk.StringVar(value=getattr(self.settings, key))
             self.set_vars[key] = v
@@ -1265,7 +1279,7 @@ class App(tk.Tk):
                 row=r, column=2, pady=(4, 0))
             describe(key, r + 1)
             r += 2
-        for key in ("auto_backup_on_start", "patch_check_on_start"):
+        for key in ("auto_backup_on_start", "patch_check_on_start", "vkb_stick_read"):
             v = tk.BooleanVar(value=getattr(self.settings, key))
             self.chk_vars[key] = v
             ttk.Checkbutton(f, text=self.help.topic(f"app.{key}").title, variable=v).grid(
@@ -1324,6 +1338,7 @@ class App(tk.Tk):
         self.settings.save()
         self.ch = ops.channel(self.settings)
         self.refresh_channels()
+        self.vkb_tab.refresh()
         messagebox.showinfo(APP_NAME, "Settings saved.")
 
 
