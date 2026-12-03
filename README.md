@@ -31,14 +31,28 @@ Gladiator NXT setup (right stick + left stick with THQ module).
 ## Run it
 
 1. Install Python 3.12 or newer from <https://www.python.org/downloads/>
-   (tick **Add python.exe to PATH**). Nothing else is required.
+   (tick **Add python.exe to PATH**).
 2. Download this repository (Code > Download ZIP) and unzip it anywhere.
-3. Double-click **`run.bat`**.
+3. Double-click **`run.bat`**. The first start installs the window component
+   (`pywebview`, which shows the app with the Edge engine built into Windows).
+   If that can't be installed, the app opens its classic window instead;
+   `run.bat --classic` always opens the classic window.
 4. If your game isn't in `C:\Program Files\Roberts Space Industries\StarCitizen`,
    set the folder on the **Settings** tab (the folder that contains `LIVE`).
 
 Prefer a single .exe? Run `build_exe.bat`, or download the
 `SCProfileManager-exe` artifact from the repository's Actions tab.
+
+## The window
+
+The app is a dark "cockpit" style window with a menu on the left: Bindings,
+Backups, Devices, VKB sticks, Stick tuning, Controller test, Patch check and
+Settings, plus Help. The game channel (LIVE, PTU...) is picked at the top of
+the menu and the game's running state is shown at the bottom.
+
+The screens are plain HTML/CSS/JS in `scpm/web`, talking to Python through
+`scpm/webapi.py`. To work on them in a normal browser without sticks:
+`py -m scpm.webdev --demo`, then open <http://127.0.0.1:8765/?dev>.
 
 ## Typical use
 

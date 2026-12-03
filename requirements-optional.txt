@@ -1,2 +1,5 @@
+# The app window (Edge WebView2, built into Windows 10/11). run.bat installs it on first start;
+# without it the app opens the classic Tkinter window.
+pywebview
 # Only needed if the patch check cannot read Data.p4k on its own (zstd-compressed entry, Python < 3.14)
 zstandard

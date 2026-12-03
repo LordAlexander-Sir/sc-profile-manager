@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SC Profile Manager</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <nav id="side" aria-label="Sections">
+    <div class="brand">
+      <div class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0e17" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v10"/><circle cx="12" cy="16" r="4"/><path d="M6 21h12"/></svg></div>
+      <div><b>SC Profile</b><span>Manager</span></div>
+    </div>
+    <div class="channels"><div class="seg" id="channel-seg" role="group" aria-label="Game channel"></div></div>
+    <button class="nav-item" data-view="bindings" data-help="tab.bindings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Bindings</button>
+    <button class="nav-item" data-view="backups" data-help="tab.backups"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16v13H4z"/><path d="M9 4h6v3H9z"/></svg>Backups</button>
+    <button class="nav-item" data-view="devices" data-help="tab.devices"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="8" width="18" height="10" rx="3"/><path d="M8 13h3M9.5 11.5v3M15 12h.01M17 14h.01"/></svg>Devices</button>
+    <button class="nav-item" data-view="vkb" data-help="tab.vkb"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v10"/><circle cx="12" cy="16" r="4"/></svg>VKB sticks</button>
+    <button class="nav-item" data-view="tuning" data-help="tab.stick_tuning"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17c4 0 5-10 9-10s5 10 9 10"/></svg>Stick tuning</button>
+    <button class="nav-item" data-view="test" data-help="tab.controller_test"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Controller test</button>
+    <button class="nav-item" data-view="patch" data-help="tab.patch_check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Patch check</button>
+    <button class="nav-item" data-view="settings" data-help="tab.settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</button>
+    <div class="side-fill"></div>
+    <button class="nav-item" id="help-btn" data-help="app.help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Help</button>
+    <div class="status-card" id="game-status"><b><span class="dot"></span><span>Checking game…</span></b><span class="small muted"></span></div>
+  </nav>
+
+  <main id="main">
+    <!-- Bindings -->
+    <section class="view fixed" id="view-bindings">
+      <div class="head">
+        <div class="titles"><h1>Bindings</h1>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select class="field" id="profile-select" aria-label="Profile" data-help="app.profile" style="min-width:280px"></select>
+            <span class="sub" id="bind-count"></span>
+          </div>
+        </div>
+        <button class="btn" id="revert-btn" data-help="app.revert">Revert</button>
+        <button class="btn primary" id="save-btn" data-help="app.save_changes" disabled>Save changes</button>
+      </div>
+      <div class="grid3" id="bind-devices"></div>
+      <div class="toolbar">
+        <label class="search" data-help="app.search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b95a8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="bind-search" placeholder="Search actions" aria-label="Search actions"></label>
+        <button class="chip" id="chip-pressed" data-help="app.filter_pressed">Pressed button only</button>
+        <button class="chip on" id="chip-jump" data-help="app.jump">Jump to pressed</button>
+        <button class="chip" id="chip-unbound" data-help="app.show_unbound">Show unbound</button>
+        <button class="chip" id="chip-ids" data-help="app.game_ids">Game IDs</button>
+        <span class="spacer"></span>
+        <span class="muted small" id="live-info"></span>
+      </div>
+      <div class="split">
+        <div class="card"><div class="table-wrap" id="bind-table"></div></div>
+        <div class="card detail-card"><div class="detail" id="bind-detail"></div></div>
+      </div>
+    </section>
+
+    <!-- Backups -->
+    <section class="view fixed" id="view-backups">
+      <div class="head">
+        <div class="titles"><h1>Backups</h1><span class="sub" id="backup-folder"></span></div>
+        <button class="btn" id="backup-folder-btn" data-help="app.backups_folder">Open folder</button>
+        <button class="btn" id="restore-btn" data-help="app.restore" disabled>Restore selected</button>
+        <button class="btn primary" id="backup-btn" data-help="app.backup_now">Back up now</button>
+      </div>
+      <div class="toolbar"><label class="switch" data-help="app.safety_copies"><input type="checkbox" id="backup-auto">Show safety copies (made before each save)</label></div>
+      <div class="card" style="flex-grow:1;min-height:0;display:flex;flex-direction:column"><div class="table-wrap" id="backup-table"></div></div>
+      <p class="muted small" style="margin:0">Backups live outside the game's USER folder, so a USER wipe never touches them. One is also made automatically at start-up whenever your files changed.</p>
+    </section>
+
+    <!-- Devices -->
+    <section class="view" id="view-devices">
+      <div class="head">
+        <div class="titles"><h1>Devices</h1><span class="sub">Controllers in Windows order, and which device each js slot means</span></div>
+        <button class="btn" id="dev-refresh" data-help="app.refresh_devices">Refresh</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>1. Controllers connected now</h2><span class="muted small" id="dev-msg"></span></div>
+        <div class="table-wrap" id="dev-table"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>2. Which device each js slot means in this profile</h2><span class="muted small" id="slot-profile"></span></div>
+        <div class="card-pad" id="slot-rows"></div>
+        <div class="card-pad toolbar" style="padding-top:0">
+          <button class="btn" id="slot-save" data-help="app.slot_roles">Save slot roles</button>
+          <button class="btn primary" id="check-order" data-help="app.check_order">Check order &amp; fix profile</button>
+          <span class="muted small" id="order-msg"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VKB -->
+    <section class="view" id="view-vkb">
+      <div class="head">
+        <div class="titles"><h1>VKB sticks</h1><span class="sub">Stick settings survive a USER wipe. Back them up before firmware updates.</span></div>
+        <button class="btn" id="vkb-refresh" data-help="vkb.refresh">Refresh</button>
+        <button class="btn" id="vkb-report" data-help="vkb.report">Device report</button>
+        <button class="btn" id="vkb-devcfg" data-help="vkb.launch">Open VKBDevCfg</button>
+        <button class="btn primary" id="vkb-read" data-help="vkb.read">Back up from stick</button>
+      </div>
+      <div class="grid3" id="vkb-devices"></div>
+      <div class="card" style="min-height:0">
+        <div class="card-head"><h2>Settings backups (.cfg files from VKBDevCfg)</h2>
+          <button class="btn sm" id="vkb-import" data-help="vkb.import">Import files…</button>
+          <button class="btn sm" id="vkb-compare" data-help="vkb.compare">Compare with previous</button>
+          <button class="btn sm" id="vkb-compare2" data-help="vkb.compare2">Compare two</button>
+          <button class="btn sm" id="vkb-copy" data-help="vkb.copy_out">Copy out…</button>
+          <button class="btn sm" id="vkb-note" data-help="vkb.note">Edit note</button>
+          <button class="btn sm danger" id="vkb-remove" data-help="vkb.remove">Remove</button>
+          <button class="btn sm" id="vkb-folder" data-help="vkb.folder">Open folder</button>
+        </div>
+        <div class="table-wrap" id="vkb-table"></div>
+      </div>
+      <p class="muted small" style="margin:0" id="vkb-foot"></p>
+    </section>
+
+    <!-- Tuning -->
+    <section class="view fixed" id="view-tuning">
+      <div class="head"><div class="titles"><h1>Stick tuning</h1><span class="sub" id="tuning-sub"></span></div></div>
+      <div class="split">
+        <div class="card"><div class="table-wrap" id="tuning-table"></div></div>
+        <div class="card detail-card"><div class="detail" id="tuning-detail"></div></div>
+      </div>
+    </section>
+
+    <!-- Controller test -->
+    <section class="view" id="view-test">
+      <div class="head">
+        <div class="titles"><h1>Controller test</h1><span class="sub">Move a control to see it live</span></div>
+        <label class="switch" data-help="app.test_switch"><input type="checkbox" id="test-auto" checked>Switch to the device I press</label>
+      </div>
+      <div class="seg" id="test-devices" role="group" aria-label="Controller" style="align-self:flex-start"></div>
+      <div class="test-grid">
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;margin-bottom:6px"><h2 style="flex-grow:1">Axes</h2><span class="muted small">What each axis does in game · centre line = 0</span></div>
+          <div id="test-axes"></div>
+          <div class="hats" id="test-hats" style="margin-top:12px;padding-top:14px;border-top:1px solid var(--line)"></div>
+        </div>
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center"><h2 style="flex-grow:1">Buttons</h2><span class="muted small" id="test-btn-count"></span></div>
+          <div class="btn-grid" id="test-buttons"></div>
+          <div id="test-held"></div>
+        </div>
+      </div>
+      <p class="muted small" style="margin:0" id="test-msg"></p>
+    </section>
+
+    <!-- Patch check -->
+    <section class="view fixed" id="view-patch">
+      <div class="head">
+        <div class="titles"><h1>Patch check</h1><span class="sub" id="patch-sub"></span></div>
+        <button class="btn" id="patch-snapshots" data-help="app.snapshots_folder">Open snapshots folder</button>
+        <button class="btn" id="patch-file" data-help="app.patch_from_file">Use an extracted defaultProfile.xml…</button>
+        <button class="btn" id="patch-renames" data-help="app.move_renamed" disabled>Move bindings of renamed actions</button>
+        <button class="btn primary" id="patch-run" data-help="app.patch_check">Check now</button>
+      </div>
+      <div class="card" style="flex-grow:1;min-height:0;display:flex;flex-direction:column"><pre class="report" id="patch-report"></pre></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="view-settings">
+      <div class="head">
+        <div class="titles"><h1>Settings</h1><span class="sub">Saved in %APPDATA%\SCProfileManager\settings.json</span></div>
+        <button class="btn primary" id="settings-save">Save settings</button>
+      </div>
+      <div class="card card-pad" id="settings-form"></div>
+      <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Help text</h2>
+        <p class="muted" style="margin:0" id="game-text-status"></p>
+        <div class="toolbar">
+          <button class="btn" id="reload-text" data-help="app.reload_text">Reload game descriptions</button>
+          <button class="btn" id="edit-notes" data-help="app.my_notes">Edit my own notes…</button>
+          <button class="btn" id="data-folder">Open data folder</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="modal-back" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

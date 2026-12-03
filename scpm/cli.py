@@ -8,7 +8,7 @@
   devices                      list controllers in Windows' order with roles
   fix-order <file> [--yes]     renumber js slots to today's device order
   patch-check [--file X] [--force]   diff default bindings vs last snapshot
-Common: --channel LIVE|PTU
+Common: --channel LIVE|PTU     (no command: --classic opens the old Tkinter window)
 """
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ def _resolve(ch, name: str) -> Path:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="scpm", description="Star Citizen control profile manager")
     ap.add_argument("--channel")
+    ap.add_argument("--classic", action="store_true", help="open the classic Tkinter window")
     sub = ap.add_subparsers(dest="cmd")
     b = sub.add_parser("backup"); b.add_argument("--label", default="")
     sub.add_parser("list-backups")
@@ -56,8 +57,10 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if not args.cmd:
-        from .gui import run
-        run()
+        from .webgui import run as run_web
+        if args.classic or not run_web():
+            from .gui import run
+            run()
         return 0
 
     settings = Settings.load()

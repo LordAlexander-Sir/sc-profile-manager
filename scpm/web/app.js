@@ -1,0 +1,663 @@
+/* SC Profile Manager web interface. Talks to scpm/webapi.py through pywebview
+   (window.pywebview.api) or, with ?dev in the URL, through the dev server. */
+"use strict";
+
+// ------------------------------------------------------------------ bridge
+const DEV = new URLSearchParams(location.search).has("dev");
+class ApiError extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
+async function call(name, ...args) {
+  let r;
+  if (DEV) {
+    const res = await fetch("/api/" + name, { method: "POST", body: JSON.stringify(args) });
+    r = await res.json();
+  } else {
+    r = await window.pywebview.api[name](...args);
+  }
+  if (r && typeof r === "object" && r.error) throw new ApiError(r.error, r.kind);
+  return r;
+}
+const api = new Proxy({}, { get: (_, name) => (...a) => call(name, ...a) });
+
+// ------------------------------------------------------------------ helpers
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SEP = "\x1f";
+const shortName = (d) => d.replace(/^VKBsim Gladiator /, "").replace(/ \((half [A-Z])\)$/, " · $1");
+
+function toast(msg, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind;
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), kind === "err" ? 9000 : 5000);
+}
+async function run(fn) {          // run an action, show errors as a message
+  try { return await fn(); }
+  catch (e) { await alertBox(e.kind === "game_running" ? "Star Citizen is running" : "Something went wrong", e.message); return null; }
+}
+
+// ------------------------------------------------------------------ modal
+function modal({ title, body = "", buttons = [], wide = false, onOpen }) {
+  return new Promise((resolve) => {
+    const back = $("#modal-back");
+    back.innerHTML = `<div class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="modal-head"><h2>${esc(title)}</h2></div><div class="modal-body"></div><div class="modal-foot"></div></div>`;
+    const m = $(".modal", back);
+    const bodyEl = $(".modal-body", m);
+    if (typeof body === "string") bodyEl.innerHTML = body; else bodyEl.appendChild(body);
+    const close = (v) => { back.hidden = true; back.innerHTML = ""; document.removeEventListener("keydown", key); resolve(v); };
+    const ctx = { close, el: m };
+    for (const b of buttons) {
+      const btn = document.createElement("button");
+      btn.className = "btn " + (b.primary ? "primary" : "") + (b.danger ? " danger" : "");
+      btn.textContent = b.label;
+      btn.onclick = async () => { const v = b.value !== undefined ? b.value : await b.click?.(ctx); if (v !== undefined) close(v); };
+      $(".modal-foot", m).appendChild(btn);
+    }
+    const key = (e) => {
+      if (e.key === "Escape" && !ctx.capturing) close(null);
+      if (e.key === "Enter" && !ctx.capturing && e.target.tagName === "INPUT") {
+        const p = $$(".modal-foot .btn.primary", m)[0]; if (p) p.click();
+      }
+    };
+    document.addEventListener("keydown", key);
+    back.hidden = false;
+    onOpen?.(ctx);
+    const f = $("input, select, textarea", m) || $(".modal-foot .btn.primary", m);
+    f?.focus();
+  });
+}
+const alertBox = (title, text) => modal({ title, body: `<p>${esc(text)}</p>`, buttons: [{ label: "OK", primary: true, value: true }] });
+const confirmBox = (title, text, ok = "OK") => modal({ title, body: `<p>${esc(text)}</p>`,
+  buttons: [{ label: "Cancel", value: false }, { label: ok, primary: true, value: true }] });
+function promptBox(title, label, value = "", list = []) {
+  const id = "dl" + Math.random().toString(36).slice(2);
+  return modal({ title, body: `<p>${esc(label)}</p><input class="field" value="${esc(value)}" ${list.length ? `list="${id}"` : ""}>
+      ${list.length ? `<datalist id="${id}">${list.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>` : ""}`,
+    buttons: [{ label: "Cancel", value: null }, { label: "OK", primary: true, click: (c) => $("input", c.el).value }] });
+}
+function textBox(title, text, saveName = "") {
+  const btns = [{ label: "Copy", click: () => { navigator.clipboard?.writeText(text); toast("Copied."); } }];
+  if (saveName) btns.push({ label: "Save as…", click: () => run(async () => { const r = await api.save_text(text, saveName); if (r.message) toast(r.message, "ok"); }) });
+  btns.push({ label: "Close", primary: true, value: true });
+  return modal({ title, wide: true, body: `<pre>${esc(text)}</pre>`, buttons: btns });
+}
+function helpHtml(e) {
+  if (!e) return "";
+  const facts = (e.facts || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  return `<h3>${esc(e.title)}</h3><p>${esc(e.summary)}</p>
+    ${e.details ? `<div class="details-text">${esc(e.details)}</div>` : ""}
+    ${facts ? `<dl class="facts">${facts}</dl>` : ""}`;
+}
+
+// ------------------------------------------------------------------ state
+const S = {
+  view: "bindings", app: null, rows: [], rowEls: new Map(), inputRows: new Map(), selKey: "",
+  query: "", pressedOnly: false, jump: true, unbound: false, ids: false, filterInput: "",
+  liveSeq: 0, active: new Set(), last: "", devices: [], testGuid: "", dirty: false,
+};
+
+// ------------------------------------------------------------------ navigation
+function show(view) {
+  S.view = view;
+  $$(".nav-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
+  ({ backups: loadBackups, devices: loadDevicesView, vkb: loadVkb, tuning: loadTuning, test: () => drawTest(true),
+     patch: loadPatch, settings: loadSettings })[view]?.();
+}
+$$(".nav-item[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+
+async function applyHelpTitles() {
+  const els = $$("[data-help]");
+  const keys = [...new Set(els.map((e) => e.dataset.help))];
+  try {
+    const t = await api.help_topics(keys);
+    els.forEach((e) => { if (t[e.dataset.help]) e.title = t[e.dataset.help]; });
+  } catch { /* hover text is optional */ }
+}
+
+// ------------------------------------------------------------------ channel & status
+function renderChannels() {
+  const seg = $("#channel-seg");
+  seg.innerHTML = S.app.channels.map((c) => `<button class="${c === S.app.channel ? "on" : ""}" data-ch="${esc(c)}">${esc(c)}</button>`).join("");
+  $$("button", seg).forEach((b) => (b.onclick = async () => {
+    if (b.dataset.ch === S.app.channel) return;
+    if (S.dirty && !(await confirmBox("Unsaved changes", "You have unsaved binding changes. Discard them?", "Discard"))) return;
+    const r = await run(() => api.set_channel(b.dataset.ch));
+    if (r) { S.app = r; renderChannels(); renderProfiles(); await loadBindings(); await refreshDeviceCards(); }
+  }));
+  seg.title = S.app.client_dir;
+}
+async function pollStatus() {
+  try {
+    const r = await api.status();
+    const el = $("#game-status");
+    el.style.color = r.game_running ? "var(--bad)" : "var(--ok)";
+    $("b span:last-child", el).textContent = r.game_running ? "Star Citizen running" : "Game closed";
+    $(".small", el).textContent = r.game_running ? "Close it to save changes" : "Safe to save changes";
+    $(".small", el).style.color = "var(--dim)";
+  } catch { /* ignore */ }
+  setTimeout(pollStatus, 5000);
+}
+
+// ------------------------------------------------------------------ bindings
+function renderProfiles() {
+  const sel = $("#profile-select");
+  sel.innerHTML = S.app.profiles.map((p) => `<option ${p === S.app.profile ? "selected" : ""}>${esc(p)}</option>`).join("")
+    || "<option>No profiles found</option>";
+}
+$("#profile-select").onchange = async (e) => {
+  if (S.dirty && !(await confirmBox("Unsaved changes", "You have unsaved binding changes. Discard them?", "Discard"))) {
+    e.target.value = S.app.profile; return;
+  }
+  const r = await run(() => api.load_profile(e.target.value));
+  if (r) { S.app = r; S.selKey = ""; await loadBindings(); }
+};
+$("#bind-search").oninput = (e) => { S.query = e.target.value; clearTimeout(S.qt); S.qt = setTimeout(loadBindings, 150); };
+function chip(id, prop, after) {
+  $(id).onclick = () => { S[prop] = !S[prop]; $(id).classList.toggle("on", S[prop]); after?.(); };
+}
+chip("#chip-unbound", "unbound", () => loadBindings());
+chip("#chip-ids", "ids", () => loadBindings());
+chip("#chip-jump", "jump");
+chip("#chip-pressed", "pressedOnly", () => { if (!S.pressedOnly) S.filterInput = ""; else S.filterInput = S.last; loadBindings(); });
+
+function setDirty(d) { S.dirty = d; $("#save-btn").disabled = !d; }
+
+async function loadBindings() {
+  const r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : ""));
+  if (!r) return;
+  S.rows = r.rows;
+  setDirty(!!r.dirty);
+  const wrap = $("#bind-table");
+  if (!r.columns.length) { wrap.innerHTML = `<div class="empty">${esc(r.empty)}</div>`; $("#bind-count").textContent = ""; renderDetail(); return; }
+  const names = { kb1: "Keyboard", mo1: "Mouse", gp1: "Gamepad" };
+  const head = r.columns.map((c) => `<th title="${esc(r.devices[c] || "")}">${esc(names[c] || c)}</th>`).join("");
+  const body = r.rows.map((row, i) => `<tr data-i="${i}" class="${row.changed ? "changed" : ""}">
+      <td class="grp">${esc(row.group)}</td>
+      <td class="two" title="${esc(row.id)}"><b>${esc(row.action)}</b></td>
+      ${r.columns.map((c) => { const v = row.cells[c]; return `<td class="inp ${v === "(unbound)" ? "unbound" : ""}" data-in="${v && v !== "(unbound)" ? esc(c + "_" + v) : ""}">${esc(v || "")}</td>`; }).join("")}
+    </tr>`).join("");
+  wrap.innerHTML = `<table class="tbl"><thead><tr><th>Group</th><th>Action</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  S.rowEls = new Map(); S.inputRows = new Map();
+  $$("tbody tr", wrap).forEach((tr) => {
+    const row = S.rows[+tr.dataset.i];
+    S.rowEls.set(row.key, tr);
+    row.inputs.forEach((inp) => { if (!S.inputRows.has(inp)) S.inputRows.set(inp, []); S.inputRows.get(inp).push(tr); });
+    tr.onclick = () => selectRow(row.key);
+    tr.ondblclick = () => editBinding(row.key);
+  });
+  const devs = Object.entries(r.devices).map(([k, v]) => `${k} = ${v}`).join(", ");
+  $("#bind-count").textContent = `${r.rows.length} of ${r.total} actions · ${r.file}` + (S.pressedOnly && S.filterInput ? ` · only ${S.filterInput.replace("_", " ")}` : "");
+  $("#bind-count").title = devs;
+  lightRows();
+  if (S.selKey && S.rowEls.has(S.selKey)) selectRow(S.selKey, false); else renderDetail();
+}
+async function selectRow(key, scroll = false) {
+  S.selKey = key;
+  S.rowEls.forEach((tr, k) => tr.classList.toggle("sel", k === key));
+  if (scroll) S.rowEls.get(key)?.scrollIntoView({ block: "nearest" });
+  const e = await run(() => api.action_info(key));
+  renderDetail(e);
+}
+function renderDetail(e) {
+  const d = $("#bind-detail");
+  if (!e) { d.innerHTML = `<p class="muted">Select an action to see what it does. Double-click a row to change it. Rows light up while you press their button.</p>`; return; }
+  d.innerHTML = helpHtml(e) + `<div><button class="btn primary" id="edit-btn">Change binding…</button></div>`;
+  $("#edit-btn").onclick = () => editBinding(S.selKey);
+}
+$("#save-btn").onclick = () => run(async () => {
+  const r = await api.save_profile();
+  toast(r.message, "ok"); await loadBindings();
+});
+$("#revert-btn").onclick = async () => {
+  if (S.dirty && !(await confirmBox("Revert", "Throw away your unsaved changes and reload the file?", "Revert"))) return;
+  const r = await run(() => api.revert()); if (r) { S.app = r; await loadBindings(); }
+};
+
+// keyboard -> Star Citizen key names
+const KEYS = { Space: "space", Enter: "enter", Escape: "escape", Tab: "tab", Backspace: "backspace", ArrowUp: "up",
+  ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Insert: "insert", Delete: "delete", Home: "home", End: "end",
+  PageUp: "pgup", PageDown: "pgdn", ShiftLeft: "lshift", ShiftRight: "rshift", ControlLeft: "lctrl", ControlRight: "rctrl",
+  AltLeft: "lalt", AltRight: "ralt", CapsLock: "capslock", Minus: "minus", Equal: "equals", BracketLeft: "lbracket",
+  BracketRight: "rbracket", Semicolon: "semicolon", Quote: "apostrophe", Comma: "comma", Period: "period", Slash: "slash",
+  Backslash: "backslash", Backquote: "grave", PrintScreen: "print", Pause: "pause", ScrollLock: "scrolllock",
+  NumLock: "numlock", NumpadAdd: "np_add", NumpadSubtract: "np_subtract", NumpadMultiply: "np_multiply",
+  NumpadDivide: "np_divide", NumpadEnter: "np_enter", NumpadDecimal: "np_period" };
+const MODS = new Set(["lshift", "rshift", "lctrl", "rctrl", "lalt", "ralt"]);
+function scKey(code) {
+  if (KEYS[code]) return KEYS[code];
+  let m = code.match(/^Key([A-Z])$/); if (m) return m[1].toLowerCase();
+  m = code.match(/^Digit(\d)$/); if (m) return m[1];
+  m = code.match(/^F(\d+)$/); if (m) return "f" + m[1];
+  m = code.match(/^Numpad(\d)$/); if (m) return "np_" + m[1];
+  return null;
+}
+
+async function editBinding(key) {
+  if (!key) return;
+  const info = await run(() => api.edit_info(key));
+  if (!info) return;
+  const rows = info.rows.map((r) => ({ ...r }));
+  const body = document.createElement("div");
+  body.style.cssText = "display:flex;flex-direction:column;gap:12px";
+  body.innerHTML = `<p>${esc(info.help.summary)}</p>
+    <p class="small">Type an input (button5, x, rotz, lalt+f). <b>Unbind</b> clears the game default, <b>Default</b> removes your override.</p>
+    <div class="edit-rows">${rows.map((r, i) => `
+      <span class="dev" title="${esc(r.name)}">${esc(r.dev)}</span>
+      <input class="field mono" data-i="${i}" value="${esc(r.value)}" aria-label="${esc(r.dev)} input">
+      <span class="state" data-s="${i}"></span>
+      <button class="btn sm" data-unbind="${i}">Unbind</button>
+      <span style="display:flex;gap:6px"><button class="btn sm" data-default="${i}">Default</button>${r.dev === "kb1" ? `<button class="btn sm" data-capture="${i}">Capture</button>` : ""}</span>
+      ${r.default ? `<span class="dflt">game default: ${esc(r.default)}</span>` : ""}`).join("")}
+    </div>
+    <div class="toolbar"><button class="btn" id="detect-btn" data-help="edit.detect">Detect: press a stick button or move an axis</button><span class="small muted" id="detect-msg"></span></div>`;
+  const state = (i) => { $(`[data-s="${i}"]`, body).textContent = { set: "", unbind: "(unbound)", default: "(game default)" }[rows[i].mode]; };
+  rows.forEach((_, i) => state(i));
+  $$("input[data-i]", body).forEach((inp) => (inp.oninput = () => { const i = +inp.dataset.i; rows[i].value = inp.value; if (inp.value.trim()) rows[i].mode = "set"; state(i); }));
+  const setMode = (i, mode) => { rows[i].mode = mode; rows[i].value = ""; $(`input[data-i="${i}"]`, body).value = ""; state(i); };
+  $$("[data-unbind]", body).forEach((b) => (b.onclick = () => setMode(+b.dataset.unbind, "unbind")));
+  $$("[data-default]", body).forEach((b) => (b.onclick = () => setMode(+b.dataset.default, "default")));
+  let ctxRef = null;
+  $$("[data-capture]", body).forEach((b) => (b.onclick = () => {
+    const i = +b.dataset.capture, inp = $(`input[data-i="${i}"]`, body);
+    const held = []; inp.value = "press a key…"; inp.focus(); ctxRef.capturing = true;
+    const down = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const k = scKey(e.code); if (!k) return;
+      if (MODS.has(k)) { if (!held.includes(k)) held.push(k); return; }
+      inp.value = [...held, k].join("+"); rows[i].value = inp.value; rows[i].mode = "set"; state(i);
+      inp.removeEventListener("keydown", down, true); setTimeout(() => (ctxRef.capturing = false), 0);
+    };
+    inp.addEventListener("keydown", down, true);
+  }));
+  $("#detect-btn", body).onclick = () => {
+    if (!S.liveOk) { $("#detect-msg", body).textContent = S.liveError || "Live input is not available (needs Windows and connected sticks)."; return; }
+    $("#detect-msg", body).textContent = "Waiting… press the button (or move the axis) you want for this action.";
+    S.detect = (inp) => {
+      const [dev, val] = [inp.slice(0, inp.indexOf("_")), inp.slice(inp.indexOf("_") + 1)];
+      const i = rows.findIndex((r) => r.dev === dev);
+      if (i < 0) { $("#detect-msg", body).textContent = `${dev} ${val} pressed, but ${dev} has no row here.`; return; }
+      rows[i].value = val; rows[i].mode = "set"; $(`input[data-i="${i}"]`, body).value = val; state(i);
+      $("#detect-msg", body).textContent = `Got ${dev} ${val}. Press Detect again to change it.`; S.detect = null;
+    };
+  };
+  const res = await modal({ title: `Change ${info.help.title}`, body, wide: true, onOpen: (c) => (ctxRef = c),
+    buttons: [{ label: "Cancel", value: null }, { label: "OK", primary: true, click: () => {
+      const out = {};
+      rows.forEach((r) => (out[r.dev] = r.mode === "set" ? r.value.trim() : r.mode === "unbind" ? "" : null));
+      return out;
+    } }] });
+  S.detect = null;
+  if (!res) return;
+  const r = await run(() => api.set_binding(key, res));
+  if (r && r.changed) { await loadBindings(); selectRow(key, true); }
+}
+
+// device cards on Bindings
+async function refreshDeviceCards() {
+  const r = await run(() => api.devices());
+  if (!r) return;
+  S.devices = r.items;
+  S.liveError = r.live_error;
+  drawDeviceCards();
+}
+function drawDeviceCards() {
+  const lastSlot = S.last ? S.last.split("_")[0] : "";
+  $("#bind-devices").innerHTML = S.devices.filter((d) => d.slot).map((d) => {
+    const slot = "js" + d.slot, lit = slot === lastSlot && [...S.active].some((a) => a.startsWith(slot + "_"));
+    const sub = lit ? `${S.last.slice(S.last.indexOf("_") + 1)} pressed` : (d.role || d.layout);
+    return `<div class="dev-card ${lit ? "lit" : ""}"><span class="slot">${slot}</span><div class="t"><b title="${esc(d.display)}">${esc(shortName(d.display))}</b><span>${esc(sub)}</span></div></div>`;
+  }).join("") || `<div class="muted small">${esc(S.liveError || "No controllers found.")}</div>`;
+}
+
+// ------------------------------------------------------------------ live input
+function lightRows() {
+  const want = new Set();
+  S.active.forEach((inp) => (S.inputRows.get(inp) || []).forEach((tr) => want.add(tr)));
+  S.rowEls.forEach((tr) => {
+    const on = want.has(tr);
+    tr.classList.toggle("lit", on);
+    if (on) $$(".inp", tr).forEach((td) => td.classList.toggle("hot", S.active.has(td.dataset.in)));
+  });
+}
+async function pollLive() {
+  try {
+    const r = await api.live(S.liveSeq);
+    S.liveSeq = r.seq; S.liveOk = r.ok; S.liveError = r.error;
+    const changed = r.new.length || r.active.length !== S.active.size || r.active.some((a) => !S.active.has(a));
+    S.active = new Set(r.active);
+    if (r.new.length) r.new.forEach((inp) => S.detect?.(inp));
+    if (r.last) {
+      S.last = r.last;
+      const n = (r.bound[r.last] || []).length;
+      $("#live-info").innerHTML = `Last pressed <b class="mono" style="color:var(--accent-text)">${esc(r.last.replace("_", " "))}</b> · ${n} binding${n === 1 ? "" : "s"} use it`;
+      if (S.pressedOnly && S.filterInput !== r.last) { S.filterInput = r.last; loadBindings(); }
+      else if (S.jump && S.view === "bindings") S.inputRows.get(r.last)?.[0]?.scrollIntoView({ block: "nearest" });
+    } else if (!r.ok && r.error) {
+      $("#live-info").textContent = r.error;
+    } else if (!S.last && r.ok) {
+      $("#live-info").textContent = "Live: press any stick button to find its bindings.";
+    }
+    if (changed) { lightRows(); drawDeviceCards(); }
+    if (S.view === "test") drawTest(false, r);
+  } catch { /* window closing */ }
+  setTimeout(pollLive, document.hidden ? 500 : 50);
+}
+
+// ------------------------------------------------------------------ backups
+let backupSel = "";
+$("#backup-auto").onchange = loadBackups;
+async function loadBackups() {
+  const r = await run(() => api.backups($("#backup-auto").checked));
+  if (!r) return;
+  $("#backup-folder").textContent = r.folder;
+  backupSel = "";
+  $("#restore-btn").disabled = true;
+  $("#backup-table").innerHTML = r.items.length ? `<table class="tbl"><thead><tr><th>Created</th><th>Label</th><th>Game build</th><th>Files</th></tr></thead><tbody>
+    ${r.items.map((b) => `<tr data-p="${esc(b.path)}"><td class="mono">${esc(b.created)}</td><td>${esc(b.label)} ${b.auto ? '<span class="pill">safety copy</span>' : ""}</td>
+      <td class="mono small">${esc(b.build)}</td><td class="small muted">${esc(b.files.join(", "))}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">No backups yet. Press Back up now.</div>`;
+  $$("#backup-table tbody tr").forEach((tr) => (tr.onclick = () => {
+    backupSel = tr.dataset.p; $$("#backup-table tbody tr").forEach((x) => x.classList.toggle("sel", x === tr)); $("#restore-btn").disabled = false;
+  }));
+}
+$("#backup-btn").onclick = async () => {
+  const label = await promptBox("Back up now", "Label for this backup (optional), e.g. 'before 4.5':");
+  if (label === null) return;
+  const r = await run(() => api.backup_now(label)); if (r) { toast(r.message, "ok"); loadBackups(); }
+};
+$("#restore-btn").onclick = async () => {
+  if (!backupSel) return;
+  if (!(await confirmBox("Restore backup", `Restore this backup into ${S.app.client_dir}?\n\nYour current files are copied aside first.`, "Restore"))) return;
+  const r = await run(() => api.restore(backupSel));
+  if (r) { await alertBox("Restored", r.message); S.app = await api.load_profile(S.app.profile); renderProfiles(); loadBindings(); loadBackups(); }
+};
+$("#backup-folder-btn").onclick = () => run(() => api.open_folder("backups"));
+
+// ------------------------------------------------------------------ devices view
+$("#dev-refresh").onclick = async () => { const r = await run(() => api.refresh_devices()); if (r) { S.devices = r.items; drawDevices(r); drawDeviceCards(); } };
+async function loadDevicesView() {
+  const r = await run(() => api.devices()); if (!r) return;
+  S.devices = r.items; drawDevices(r); loadSlotRoles();
+}
+function drawDevices(r) {
+  const dl = `<datalist id="role-list">${r.roles.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>`;
+  $("#dev-msg").textContent = r.message || (r.same_name.length ? `Same name on several controllers: ${r.same_name.join(", ")}. They are told apart by their layout and Windows instance ID.` : "");
+  $("#dev-table").innerHTML = r.items.length ? `${dl}<table class="tbl"><thead><tr><th>Slot</th><th>Controller</th><th>Layout</th><th>Role</th><th></th></tr></thead><tbody>
+    ${r.items.map((d) => `<tr><td><span class="slot">js${d.slot ?? d.order}</span></td><td class="two"><b>${esc(d.display)}</b><span class="mono">${esc(d.guid)}</span></td>
+      <td class="small">${esc(d.layout)}</td><td><input class="field" list="role-list" value="${esc(d.role)}" data-g="${esc(d.guid)}" placeholder="Pick or type a role" style="width:170px"></td>
+      <td><button class="btn sm" data-assign="${esc(d.guid)}">Assign</button></td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">${esc(r.message)}</div>`;
+  $$("[data-assign]").forEach((b) => (b.onclick = async () => {
+    const role = $(`input[data-g="${CSS.escape(b.dataset.assign)}"]`).value;
+    const res = await run(() => api.assign_role(b.dataset.assign, role)); if (res) { drawDevices(res); loadSlotRoles(); toast("Role saved.", "ok"); }
+  }));
+}
+async function loadSlotRoles() {
+  const r = await run(() => api.slot_roles()); if (!r) return;
+  $("#slot-profile").textContent = r.profile ? `Profile: ${r.profile}` : "";
+  const dl = `<datalist id="slot-role-list">${r.roles.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>`;
+  $("#slot-rows").innerHTML = !r.profile ? `<p class="muted" style="margin:0">Pick a profile on Bindings first.</p>` : `${dl}
+    <p class="muted small" style="margin:0 0 12px">Say which physical device each js slot was bound for when you made this profile (e.g. the slot with your trigger on button1 for firing is the right stick).</p>
+    <div style="display:grid;grid-template-columns:60px 200px 1fr;gap:8px 12px;align-items:center">
+    ${r.slots.map((s) => `<span class="slot" style="justify-self:start">js${s.slot}</span><input class="field" list="slot-role-list" data-slot="${s.slot}" value="${esc(s.role)}"><span class="muted small">${esc(s.product)}</span>`).join("")}</div>`;
+}
+function slotValues() { const o = {}; $$("[data-slot]").forEach((i) => (o[i.dataset.slot] = i.value)); return o; }
+$("#slot-save").onclick = async () => { const r = await run(() => api.save_slot_roles(slotValues())); if (r) $("#order-msg").textContent = r.message; };
+$("#check-order").onclick = async () => {
+  if (!(await run(() => api.save_slot_roles(slotValues())))) return;
+  const r = await run(() => api.check_order()); if (!r) return;
+  if (!Object.keys(r.mapping).length) { $("#order-msg").textContent = r.message; return; }
+  if (r.dirty && !(await confirmBox("Unsaved edits", "This also saves your unsaved binding edits. Continue?"))) return;
+  const ok = await confirmBox("Fix device order", `Your devices are in a different order than this profile expects.\n\nRenumber ${r.describe} in ${r.file}? The file is backed up first.` + (r.problems.length ? "\n\n" + r.problems.join("\n") : ""), "Renumber");
+  if (!ok) return;
+  const a = await run(() => api.apply_order(r.mapping));
+  if (a) { $("#order-msg").textContent = `${a.message} (${r.describe})`; loadBindings(); }
+};
+
+// ------------------------------------------------------------------ VKB
+let vkbSel = [];
+async function loadVkb() {
+  const d = await run(() => api.devices()); if (!d) return;
+  S.devices = d.items;
+  const sticks = d.items.filter((x) => x.vkb);
+  $("#vkb-devices").innerHTML = sticks.map((s) => `<div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px"><span class="slot">${s.slot ? "js" + s.slot : "?"}</span><b style="flex-grow:1" title="${esc(s.display)}">${esc(shortName(s.display))}</b></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div><div class="muted small">Firmware</div><b>${esc(s.firmware || "?")}</b></div>
+        <div><div class="muted small">PID</div><b class="mono">${esc(s.pid)}</b></div>
+        <div><div class="muted small">Role</div><b>${esc(s.role || "-")}</b></div></div>
+      <span class="muted small">${esc(s.layout)}</span>
+      <div class="toolbar"><label class="switch small"><input type="checkbox" data-vsel="${esc(s.guid)}">Include in stick backup</label><span class="spacer"></span><button class="btn sm" data-vtest="${esc(s.guid)}">Test live</button></div>
+    </div>`).join("") || `<div class="muted">No VKB controllers found.</div>`;
+  $$("[data-vtest]").forEach((b) => (b.onclick = () => { S.testGuid = b.dataset.vtest; $("#test-auto").checked = false; show("test"); }));
+  const lib = await run(() => api.vkb_library()); if (!lib) return;
+  S.vkbLib = lib;
+  $("#vkb-read").disabled = !lib.stick_read;
+  $("#vkb-read").title = lib.stick_read ? $("#vkb-read").title : "Turn on 'Back up from stick' in Settings first (read-only, experimental).";
+  $("#vkb-foot").textContent = `Kept in ${lib.folder}. To restore, copy a file out and use Load, then Set in VKBDevCfg.`;
+  vkbSel = [];
+  $("#vkb-table").innerHTML = lib.items.length ? `<table class="tbl"><thead><tr><th class="check"></th><th>Device</th><th>Saved</th><th>Label</th><th>Saved under fw</th><th>Check</th><th>Note</th></tr></thead><tbody>
+    ${lib.items.map((e) => `<tr data-p="${esc(e.path)}"><td class="check"><input type="checkbox" aria-label="Select"></td><td><b>${esc(e.device)}</b></td><td class="mono small">${esc(e.saved)}</td>
+      <td>${esc(e.label)}</td><td class="mono">${esc(e.firmware)}</td><td><span class="pill ${e.check === "OK" ? "ok" : e.check === "FAILED" ? "bad" : ""}" title="${esc(e.problem)}">${esc(e.check)}</span></td><td class="muted">${esc(e.note)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">No VKB backups yet. In VKBDevCfg pick each stick, press Get, then Save, and import the file here.</div>`;
+  $$("#vkb-table tbody tr").forEach((tr) => {
+    const cb = $("input", tr);
+    const sync = () => { vkbSel = $$("#vkb-table tbody tr").filter((x) => $("input", x).checked).map((x) => x.dataset.p);
+      $$("#vkb-table tbody tr").forEach((x) => x.classList.toggle("sel", $("input", x).checked)); };
+    cb.onchange = sync;
+    tr.onclick = (e) => { if (e.target !== cb) { cb.checked = !cb.checked; sync(); } };
+  });
+}
+const needSel = (n = 1) => { if (vkbSel.length < n) { toast(n === 2 ? "Tick two backups first." : "Tick a backup first."); return false; } return true; };
+$("#vkb-refresh").onclick = async () => { await run(() => api.refresh_devices()); loadVkb(); };
+$("#vkb-report").onclick = async () => { const r = await run(() => api.vkb_report()); if (r) textBox(r.title, r.text, r.save_name); };
+$("#vkb-folder").onclick = () => run(() => api.open_folder("vkb"));
+$("#vkb-devcfg").onclick = async () => {
+  let r = await run(() => api.vkb_open_devcfg()); if (!r) return;
+  if (r.not_found) {
+    if (!(await confirmBox("VKBDevCfg not found", "VKBDevCfg was not found in Downloads, Desktop, Documents or Program Files. Point to VKBDevCfg-C.exe now?", "Browse…"))) return;
+    const p = await run(() => api.vkb_pick_devcfg()); if (!p || !p.path) return;
+    r = await run(() => api.vkb_open_devcfg(p.path)); if (!r) return;
+  }
+  toast(r.message);
+};
+$("#vkb-import").onclick = async () => {
+  const f = await run(() => api.vkb_pick_files()); if (!f || !f.paths.length) return;
+  const names = S.vkbLib?.stick_names || [];
+  const dev = await promptBox("Import VKB files", "Which stick are these from?", names[0] || "VKBsim Gladiator NXT R", names);
+  if (!dev) return;
+  const label = await promptBox("Import VKB files", "Label (optional), e.g. 'before firmware update':");
+  if (label === null) return;
+  const r = await run(() => api.vkb_import(f.paths, dev, label));
+  if (r) { r.problems.length ? alertBox("Imported, with problems", r.message + "\n\nThese did not pass the check:\n" + r.problems.join("\n")) : toast(r.message, "ok"); loadVkb(); }
+};
+$("#vkb-compare").onclick = async () => { if (!needSel()) return; const r = await run(() => api.vkb_compare(vkbSel[0])); if (r) textBox(r.title, r.text); };
+$("#vkb-compare2").onclick = async () => { if (!needSel(2)) return; const r = await run(() => api.vkb_compare(vkbSel[0], vkbSel[1])); if (r) textBox(r.title, r.text); };
+$("#vkb-copy").onclick = async () => { if (!needSel()) return; const r = await run(() => api.vkb_copy_out(vkbSel[0])); if (r?.message) alertBox("Copied", r.message); };
+$("#vkb-note").onclick = async () => {
+  if (!needSel()) return;
+  const e = S.vkbLib.items.find((x) => x.path === vkbSel[0]);
+  const note = await promptBox("Edit note", "Note for this backup:", e?.note || ""); if (note === null) return;
+  if (await run(() => api.vkb_note(vkbSel[0], note))) loadVkb();
+};
+$("#vkb-remove").onclick = async () => {
+  if (!needSel()) return;
+  if (!(await confirmBox("Remove backup", "Remove the ticked backup from the library? It is moved to the _removed folder, not deleted.", "Remove"))) return;
+  if (await run(() => api.vkb_remove(vkbSel[0]))) loadVkb();
+};
+$("#vkb-read").onclick = async () => {
+  const guids = $$("[data-vsel]").filter((c) => c.checked).map((c) => c.dataset.vsel);
+  const plan = await run(() => api.vkb_read_plan(guids)); if (!plan) return;
+  const ok = await confirmBox("Back up from stick (experimental)", `Read the settings stored on ${plan.names.join(", ")}.\n\nThis only reads, like VKBDevCfg's Get button. It sends no write, reset or calibration command. It has been verified on a Gladiator EVO R, not yet on your sticks; if a read fails nothing is saved.\n\nClose VKBDevCfg first.`, "Read");
+  if (!ok) return;
+  const r = await run(() => api.vkb_read_sticks(plan.pids)); if (!r) return;
+  let msg = "";
+  if (r.done.length) msg += "Backed up:\n" + r.done.join("\n") + "\n\nThe files load in VKBDevCfg with Load.";
+  if (r.failed.length) msg += (msg ? "\n\n" : "") + "Could not read:\n" + r.failed.join("\n") + "\n\nUse Get, then Save in VKBDevCfg, and import the file instead." + (r.diagnostics ? `\n\nDetails were written to:\n${r.diagnostics}` : "");
+  await alertBox(r.failed.length ? "Stick backup: some reads failed" : "Stick backup done", msg);
+  loadVkb();
+};
+
+// ------------------------------------------------------------------ tuning
+async function loadTuning() {
+  const r = await run(() => api.tuning()); if (!r) return;
+  $("#tuning-sub").textContent = (r.rows.length ? `${r.rows.length} tuning settings in ${r.file}. ` : `No axis tuning saved in ${r.file || "this profile"} (the game's defaults apply). `)
+    + "Set in game under Options > Keybindings > Advanced Controls Customization. Read-only here.";
+  $("#tuning-table").innerHTML = r.rows.length ? `<table class="tbl"><thead><tr><th>Device</th><th>Applies to</th><th>Setting</th><th>Value</th></tr></thead><tbody>
+    ${r.rows.map((x, i) => `<tr data-i="${i}" title="${esc(x.help.summary)}"><td>${esc(x.device)}</td><td>${esc(x.target)}</td><td><b>${esc(x.setting)}</b></td><td class="mono">${esc(x.value)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">Nothing to show.</div>`;
+  $("#tuning-detail").innerHTML = `<p class="muted">Select a row to see what the setting does.</p>`;
+  $$("#tuning-table tbody tr").forEach((tr) => (tr.onclick = () => {
+    $$("#tuning-table tbody tr").forEach((x) => x.classList.toggle("sel", x === tr));
+    $("#tuning-detail").innerHTML = helpHtml(r.rows[+tr.dataset.i].help);
+  }));
+}
+
+// ------------------------------------------------------------------ controller test
+let testBusy = false;
+async function drawTest(full, live) {
+  if (testBusy) return;
+  if (live && $("#test-auto").checked) {
+    const press = live.new.find((i) => i.includes("_button"));
+    if (press) {
+      const slot = press.split("_")[0];
+      const d = S.devices.find((x) => "js" + x.slot === slot);
+      if (d && d.guid !== S.testGuid) { S.testGuid = d.guid; full = true; }
+    }
+  }
+  testBusy = true;
+  try {
+    if (full || !S.devices.length) { const d = await api.devices(); S.devices = d.items; }
+    const r = await api.test_state(S.testGuid);
+    if (!r.device) { $("#test-msg").textContent = r.message; $("#test-axes").innerHTML = ""; $("#test-buttons").innerHTML = ""; return; }
+    S.testGuid = r.device.guid;
+    $("#test-msg").textContent = r.ok ? "" : (r.error || "");
+    if (full || $("#test-devices").dataset.g !== r.device.guid) {
+      $("#test-devices").dataset.g = r.device.guid;
+      $("#test-devices").innerHTML = S.devices.map((d) => `<button class="${d.guid === r.device.guid ? "on" : ""}" data-g="${esc(d.guid)}">js${d.slot ?? d.order} · ${esc(shortName(d.display))}</button>`).join("");
+      $$("#test-devices button").forEach((b) => (b.onclick = () => { S.testGuid = b.dataset.g; $("#test-auto").checked = false; drawTest(true); }));
+      $("#test-buttons").innerHTML = Array.from({ length: r.device.buttons }, (_, i) => `<span class="bcell" data-b="${i + 1}">${i + 1}</span>`).join("");
+      $("#test-btn-count").textContent = `${r.device.buttons} buttons`;
+    }
+    $("#test-axes").innerHTML = r.axes.map((a) => {
+      const pct = Math.abs(a.value) * 50, left = a.value >= 0 ? 50 : 50 - pct;
+      const acts = a.actions.length ? esc(a.actions.join(", ")) : "Not bound";
+      return `<div class="axis-row ${a.active ? "active" : ""}"><div class="t"><b>${esc(r.device.slot)} ${esc(a.name)}</b><span class="${a.actions.length ? "" : "none"}" title="${acts}">${acts}</span></div>
+        <div class="bar"><div class="mid"></div><div class="fill" style="left:${left}%;width:${pct}%"></div></div><span class="v">${a.value >= 0 ? "+" : ""}${a.value.toFixed(2)}</span></div>`;
+    }).join("");
+    const arrows = { up: [27, 4], down: [27, 50], left: [4, 27], right: [50, 27] };
+    $("#test-hats").innerHTML = r.hats.map((d, i) => {
+      let x = 27, y = 27; d.forEach((k) => { if (k === "up") y = 4; if (k === "down") y = 50; if (k === "left") x = 4; if (k === "right") x = 50; });
+      return `<div class="hat"><div class="ring"><i style="left:${x}px;top:${y}px;${d.length ? "" : "background:var(--line-2)"}"></i></div>Hat ${i + 1}${d.length ? " · " + d.join("+") : ""}</div>`;
+    }).join("") || `<span class="muted small">No hats on this controller.</span>`;
+    void arrows;
+    const pressed = new Set(r.pressed);
+    $$("#test-buttons .bcell").forEach((c) => {
+      const b = +c.dataset.b; c.classList.toggle("on", pressed.has(b)); c.classList.toggle("bound", !!r.bound[b]);
+      c.title = r.bound[b] ? `button${b}: ${r.bound[b]}` : `button${b}: not bound`;
+    });
+    $("#test-held").innerHTML = r.held.length ? r.held.map((h) => `<div class="callout"><b class="mono">${esc(r.device.slot)} ${esc(h.input)}</b>
+        <span>${h.actions.length ? h.actions.map((a) => esc(a.title)).join(", ") : "Not bound in this profile"}</span></div>`).join("")
+      : `<p class="muted small" style="margin:0">Press a button to see what it does in this profile. Dots mark bound buttons.</p>`;
+  } catch (e) { $("#test-msg").textContent = e.message; }
+  finally { testBusy = false; }
+}
+
+// ------------------------------------------------------------------ patch check
+async function loadPatch(r) {
+  r = r || (await run(() => api.patch_info())); if (!r) return;
+  $("#patch-sub").textContent = `Installed build ${r.build || "?"} · last snapshot ${r.snapshot ? `${r.snapshot} (${r.actions} actions)` : "none yet"} · runs at start-up when the build changes`;
+  if (r.report) $("#patch-report").textContent = r.report;
+  else if (!$("#patch-report").textContent) $("#patch-report").textContent = "No report yet. Press Check now after a game update.";
+  $("#patch-renames").disabled = !r.renamed;
+}
+async function startPatch(fn, auto = false) {
+  $("#patch-report").textContent = "Reading default bindings from Data.p4k… (can take a minute)";
+  try {
+    const r = await fn();
+    if (r.cancelled) { loadPatch(); return; }
+    await loadPatch(r);
+    if (r.changes || r.broken) {
+      show("patch");
+      alertBox("Game update", "The game update changed default bindings. See Patch check." + (r.broken ? " Some of YOUR bindings point at actions that no longer exist." : ""));
+    }
+    loadBindings();
+  } catch (e) {
+    $("#patch-report").textContent = e.message;
+    if (!auto) alertBox("Patch check", e.message);
+  }
+}
+$("#patch-run").onclick = () => startPatch(() => call("patch_check", true));
+$("#patch-file").onclick = () => startPatch(() => call("patch_from_file"));
+$("#patch-snapshots").onclick = () => run(() => api.open_folder("snapshots"));
+$("#patch-renames").onclick = async () => {
+  if (!(await confirmBox("Move renamed actions", `Move bindings of renamed actions in ${S.app.profile} to their new names?`, "Move"))) return;
+  const r = await run(() => api.apply_renames()); if (!r) return;
+  toast(r.message, "ok"); if (r.moved) { await loadBindings(); show("bindings"); }
+};
+
+// ------------------------------------------------------------------ settings
+async function loadSettings() {
+  const r = await run(() => api.get_settings()); if (!r) return;
+  const f = $("#settings-form");
+  f.innerHTML = r.paths.map((p) => `<div class="form-row"><label for="set-${p.key}"><b>${esc(p.title)}</b></label>
+      <input class="field mono" id="set-${p.key}" data-k="${p.key}" value="${esc(p.value)}"><button class="btn" data-browse="${p.key}" data-kind="${p.kind}">Browse…</button>
+      <span class="desc">${esc(p.summary)}</span></div>`).join("")
+    + r.toggles.map((t) => `<div class="form-row"><span></span><label class="switch"><input type="checkbox" data-t="${t.key}" ${t.value ? "checked" : ""}><b>${esc(t.title)}</b></label><span></span>
+      <span class="desc">${esc(t.summary)}</span></div>`).join("")
+    + `<div class="form-row"><label for="set-keep"><b>${esc(r.keep.title)}</b></label><input class="field" type="number" min="1" max="500" id="set-keep" value="${r.keep.value}" style="width:110px"><span></span>
+      <span class="desc">${esc(r.keep.summary)}</span></div>`;
+  $("#game-text-status").textContent = r.game_text;
+  $$("[data-browse]", f).forEach((b) => (b.onclick = async () => {
+    const p = await run(() => api.browse(b.dataset.kind)); if (p && p.path) $(`#set-${b.dataset.browse}`).value = p.path;
+  }));
+}
+$("#settings-save").onclick = async () => {
+  const v = {};
+  $$("[data-k]").forEach((i) => (v[i.dataset.k] = i.value));
+  $$("[data-t]").forEach((i) => (v[i.dataset.t] = i.checked));
+  v.keep_auto_backups = $("#set-keep").value;
+  const r = await run(() => api.save_settings(v)); if (!r) return;
+  S.app = r; renderChannels(); renderProfiles(); loadBindings(); toast(r.message, "ok");
+};
+$("#reload-text").onclick = async () => { const r = await run(() => api.reload_game_text()); if (r) $("#game-text-status").textContent = r.status; };
+$("#edit-notes").onclick = async () => { const r = await run(() => api.edit_notes()); if (r) alertBox("Your own notes", r.message); };
+$("#data-folder").onclick = () => run(() => api.open_folder("data"));
+
+// ------------------------------------------------------------------ help
+$("#help-btn").onclick = async () => {
+  const r = await run(() => api.help_overview()); if (!r) return;
+  modal({ title: r.title, wide: true, body: `<p>${esc(r.summary)}</p>${r.details ? `<div class="details-text">${esc(r.details)}</div>` : ""}
+      <dl class="facts">${r.tabs.map(([k, v]) => `<dt><b>${esc(k)}</b></dt><dd>${esc(v)}</dd>`).join("")}</dl>`,
+    buttons: [{ label: "Close", primary: true, value: true }] });
+};
+
+// ------------------------------------------------------------------ start
+async function start() {
+  let r;
+  try { r = await api.init(); }
+  catch (e) { await alertBox("Could not start", e.message); return; }
+  S.app = r;
+  renderChannels(); renderProfiles();
+  show("bindings");
+  await loadBindings();
+  await refreshDeviceCards();
+  applyHelpTitles();
+  pollStatus();
+  pollLive();
+  if (!r.install_found) {
+    show("settings");
+    alertBox("Star Citizen not found", "Set the install folder in Settings (the folder that contains LIVE and PTU).");
+    return;
+  }
+  if (r.backed_up) toast("Your profiles changed since the last backup, so a new backup was made.", "ok");
+  if (r.patch_needed) startPatch(() => call("patch_check", false), true);
+}
+let started = false;
+const go = () => { if (!started) { started = true; start(); } };
+if (DEV) go();
+else if (window.pywebview && window.pywebview.api) go();
+else window.addEventListener("pywebviewready", go);

@@ -1,0 +1,145 @@
+"""The Python side of the web interface (scpm/webapi.py) and its page files."""
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from scpm import devices, live, webapi
+from scpm.devices import Device
+from scpm.profile import Profile
+from scpm.webgui import web_dir
+
+FX = Path(__file__).parent / "fixtures"
+R = "{0200231D-0000-0000-0000-504944564944}"
+L = "{0211231D-0000-0000-0000-504944564944}"
+
+
+def fake_devices():
+    return [Device(1, "VKBsim Gladiator NXT R", "{R}", R, 8, 128, 1),
+            Device(2, "VKBsim Gladiator NXT L THQ", "{LA}", L, 8, 128, 1),
+            Device(3, "VKBsim Gladiator NXT L THQ", "{LB}", L, 1, 128, 4)]
+
+
+@pytest.fixture
+def api(tmp_path, monkeypatch):
+    live_dir = tmp_path / "StarCitizen" / "LIVE"
+    mp = live_dir / "user" / "client" / "0" / "controls" / "mappings"
+    pd = live_dir / "user" / "client" / "0" / "Profiles" / "default"
+    mp.mkdir(parents=True)
+    pd.mkdir(parents=True)
+    shutil.copy(FX / "layout_test_exported.xml", mp)
+    shutil.copy(FX / "actionmaps.xml", pd)
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({"install_dir": str(tmp_path / "StarCitizen"),
+                                    "data_dir": str(tmp_path / "Docs"), "patch_check_on_start": False}))
+    monkeypatch.setenv("SCPM_SETTINGS", str(settings))
+    monkeypatch.setattr(devices, "enumerate_devices", fake_devices)
+    monkeypatch.setattr(webapi.Api, "READER", live.FakeReader)
+    monkeypatch.setattr(webapi, "is_game_running", lambda: False)
+    monkeypatch.setattr("scpm.game.is_game_running", lambda: False)
+    a = webapi.Api(threaded=False)
+    a.init()
+    return a
+
+
+def test_init_lists_channel_profiles_and_backs_up(api):
+    st = api._app_state()
+    assert st["channel"] == "LIVE"
+    assert st["profiles"][0].startswith("actionmaps.xml")
+    assert "layout_test_exported.xml" in st["profiles"]
+    assert len(api.backups()["items"]) == 1          # start-up backup
+
+
+def test_bindings_edit_and_save(api):
+    api.load_profile("layout_test_exported.xml")
+    b = api.bindings()
+    assert b["columns"] == ["kb1", "mo1", "js1", "js2", "js3", "gp1"]
+    row = next(r for r in b["rows"] if r["id"] == "spaceship_movement/v_pitch")
+    assert row["cells"] == {"js1": "y"} and row["inputs"] == ["js1_y"]
+    assert api.bindings(only_input="js1_y")["rows"] == [row]
+    info = api.edit_info(row["key"])
+    assert {r["dev"] for r in info["rows"]} >= {"kb1", "js1", "js2", "js3"}
+    assert api.set_binding(row["key"], {"js1": "y", "js2": "button30"}) == {"changed": True, "dirty": True}
+    assert next(r for r in api.bindings()["rows"] if r["key"] == row["key"])["changed"]
+    assert "Saved layout_test_exported.xml" in api.save_profile()["message"]
+    saved = Profile(api._ch.mappings_dir / "layout_test_exported.xml").bindings()
+    assert saved[("spaceship_movement", "v_pitch")].inputs == {"js1": "y", "js2": "button30"}
+
+
+def test_errors_come_back_as_messages(api):
+    assert "error" in api.restore("nope")
+    assert "error" in api.set_binding("a\x1fb", {"zz9": "x"})
+
+
+def test_live_and_controller_test_show_game_actions(api):
+    api.load_profile("layout_test_exported.xml")
+    st = api._live.reader.states
+    api._live.step()                                 # rest positions
+    st["{R}"].buttons = {1}
+    st["{R}"].axes[1] = 60000                          # js1 y pushed
+    r = api.live(0)
+    assert r["ok"] and "js1_button1" in r["active"] and "js1_y" in r["active"]
+    assert r["last"] == "js1_button1"
+    t = api.test_state("{R}")
+    assert t["device"]["slot"] == "js1"
+    y = next(a for a in t["axes"] if a["name"] == "y")
+    assert y["active"] and y["value"] > 0.8
+    assert y["actions"]                                # bound to pitch in the fixture
+    assert 1 in t["pressed"]
+    nothing = next(a for a in t["axes"] if a["name"] == "slider2")
+    assert nothing["actions"] == []
+    assert api.live(r["seq"])["new"] == []             # events are only reported once
+
+
+def test_devices_roles_and_slots(api):
+    d = api.devices()
+    assert [x["slot"] for x in d["items"]] == [1, 2, 3]
+    assert {x["half"] for x in d["items"]} == {"", "half A", "half B"}
+    d = api.assign_role("{R}", "Right stick")
+    assert next(x for x in d["items"] if x["guid"] == "{R}")["role"] == "Right stick"
+    assert "error" in api.assign_role("{nope}", "x")
+    api.load_profile("layout_test_exported.xml")
+    assert api.save_slot_roles({"1": "Right stick"})["message"]
+    assert api.slot_roles()["slots"][0]["role"] == "Right stick"
+
+
+def test_settings_roundtrip(api, tmp_path):
+    s = api.get_settings()
+    assert {p["key"] for p in s["paths"]} == {"install_dir", "data_dir", "unp4k_path", "vkbdevcfg_path"}
+    r = api.save_settings({"keep_auto_backups": "7", "vkb_stick_read": True})
+    assert r["message"] == "Settings saved."
+    assert api._settings.keep_auto_backups == 7 and api._settings.vkb_stick_read
+
+
+def test_vkb_library_and_report(api, tmp_path):
+    f = tmp_path / "x.txt"
+    f.write_text("report")
+    r = api.vkb_import([str(f)], "VKBsim Gladiator NXT R", "test")
+    assert "Imported 1" in r["message"]
+    lib = api.vkb_library()
+    assert lib["items"][0]["device"] == "VKBsim Gladiator NXT R"
+    assert "VKB device report" in api.vkb_report()["text"]
+    assert "error" in api.vkb_read_plan([])            # stick reading is off by default
+    api.vkb_remove(lib["items"][0]["path"])
+    assert api.vkb_library()["items"] == []
+
+
+def test_dialogs_need_the_window(api):
+    assert api.browse("folder") == {"error": "File dialogs need the app window."}
+
+
+def test_page_files_and_calls_exist():
+    root = web_dir()
+    html = (root / "index.html").read_text(encoding="utf-8")
+    js = (root / "app.js").read_text(encoding="utf-8")
+    assert 'src="app.js"' in html and 'href="app.css"' in html
+    called = set(re.findall(r"\bapi\.(\w+)\(", js)) | set(re.findall(r'\bcall\("(\w+)"', js))
+    missing = sorted(c for c in called if not callable(getattr(webapi.Api, c, None)) or c.startswith("_"))
+    assert not missing, missing
+    # every id the script looks up is in the page
+    ids = set(re.findall(r'\$\("#([\w-]+)', js))
+    page_ids = set(re.findall(r'id="([\w-]+)"', html))
+    made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list"}
+    assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
