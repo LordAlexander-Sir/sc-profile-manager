@@ -581,6 +581,72 @@
     },
     "tab.settings": {
       "summary": "Where the game and your backups are, and what the app does at start-up."
+    },
+    "app.vkbdevcfg_path": {
+      "title": "VKBDevCfg (optional)",
+      "summary": "Where VKBDevCfg-C.exe is. Leave blank and the app looks in Downloads, Desktop, Documents and Program Files.",
+      "details": "VKBDevCfg is VKB's own configuration tool. It is a plain program with no installer, so it usually sits wherever you unzipped it."
+    },
+    "app.vkb_stick_read": {
+      "title": "Allow reading VKB settings off the sticks (experimental)",
+      "summary": "Turns on the VKB tab's 'Back up from stick' button.",
+      "details": "The app then reads each stick's stored settings over the same channel VKBDevCfg's Get button uses, and saves them as a .cfg that VKBDevCfg can Load. It only ever reads: there is no code in the app that writes to the stick, resets it, calibrates it or updates its firmware.\n\nThe method comes from community reverse-engineering (github.com/brewer-corp/vkbdevcfg-explained), verified on a Gladiator EVO R at firmware 2.20.C. It has not been verified on a Gladiator NXT at firmware 2.18.9. If a read fails its checksum, nothing is saved."
+    },
+    "vkb.refresh": {
+      "title": "Refresh",
+      "summary": "List the VKB controllers again and read their firmware versions from Windows."
+    },
+    "vkb.test": {
+      "title": "Test selected",
+      "summary": "Open the Controller test tab on this controller: every axis, button and hat, live."
+    },
+    "vkb.report": {
+      "title": "Device report",
+      "summary": "A text summary of every controller: USB ids, firmware, layout, Star Citizen slot, role, and which VKB backups you have.",
+      "details": "Handy for a support request or for checking things after a firmware update. Save it next to your backups. The firmware comes from the USB descriptor, read through Windows; nothing is sent to the stick."
+    },
+    "vkb.launch": {
+      "title": "Open VKBDevCfg",
+      "summary": "Start VKB's own configuration tool.",
+      "details": "Use it for anything that changes the stick: calibration, deadzones, curves, button functions, firmware. The app never writes to the stick itself."
+    },
+    "vkb.read": {
+      "title": "Back up from stick (experimental)",
+      "summary": "Read the settings stored on each VKB stick and save them as a .cfg, without opening VKBDevCfg. Read-only.",
+      "details": "Off until you turn it on in Settings. It does what VKBDevCfg's Get then Save do. Close VKBDevCfg first. The file appears in the backups list below and loads in VKBDevCfg with Load."
+    },
+    "vkb.import": {
+      "title": "Import files",
+      "summary": "Add .cfg files you saved with VKBDevCfg (Get, then Save) to the library, plus any reports.",
+      "details": "Each file is checked: the app decodes it to confirm it is intact and reads the firmware it was saved from. An identical file already in the library is skipped."
+    },
+    "vkb.compare": {
+      "title": "Compare with previous",
+      "summary": "Show which parts of the stick's settings changed since the backup before this one.",
+      "details": "Changes are grouped by area: axes, calibration, curves, buttons, LEDs and so on. The exact byte meanings come from community notes and are not all verified."
+    },
+    "vkb.compare2": {
+      "title": "Compare two selected",
+      "summary": "Show what differs between any two selected .cfg backups."
+    },
+    "vkb.copy_out": {
+      "title": "Copy out",
+      "summary": "Save a copy of the selected backup anywhere, e.g. to Load it in VKBDevCfg."
+    },
+    "vkb.note": {
+      "title": "Edit note",
+      "summary": "Write a note on the selected backup, e.g. 'after recalibration'."
+    },
+    "vkb.remove": {
+      "title": "Remove",
+      "summary": "Move the selected backup to the _removed folder. Nothing is deleted."
+    },
+    "vkb.folder": {
+      "title": "Open folder",
+      "summary": "Open the folder where VKB backups are kept."
+    },
+    "tab.vkb": {
+      "summary": "Your VKB sticks: live test, firmware and device report, backups of the settings stored on the sticks, and a button to open VKBDevCfg."
     }
   }
 }

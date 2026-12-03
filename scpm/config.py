@@ -57,6 +57,8 @@ class Settings:
     auto_backup_on_start: bool = True
     patch_check_on_start: bool = True
     keep_auto_backups: int = 30
+    vkbdevcfg_path: str = ""      # optional: path to VKBDevCfg-C.exe (found automatically otherwise)
+    vkb_stick_read: bool = False  # experimental: allow reading VKB settings straight off the sticks
 
     # ---- persistence -------------------------------------------------
     @classmethod
@@ -90,6 +92,10 @@ class Settings:
     @property
     def defaults_dir(self) -> Path:
         return self.data / "Defaults"
+
+    @property
+    def vkb_dir(self) -> Path:
+        return self.data / "VKB"
 
     @property
     def roles_file(self) -> Path:

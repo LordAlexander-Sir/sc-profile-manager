@@ -22,3 +22,12 @@ def test_live_reader_opens():
     assert r.error == ""
     r.poll()
     r.close()
+
+
+def test_hid_listing_runs():
+    # call the inner function so a ctypes mistake fails the test instead of being swallowed
+    from scpm import hidinfo, vkbread
+    sa, hid, _k32 = hidinfo._dlls()
+    assert isinstance(hidinfo.interface_paths(sa, hid), list)
+    assert isinstance(hidinfo._list(), list)
+    assert hasattr(vkbread, "WinTransport")

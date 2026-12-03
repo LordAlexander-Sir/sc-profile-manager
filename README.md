@@ -99,6 +99,34 @@ default-binding snapshots. On top of that the app ships its own plain-language h
 `scpm/data/descriptions.json`. You can add or replace any text with your own notes
 (**Settings > Edit my own notes...**, saved as `descriptions.json` in the data folder).
 
+## VKB sticks (VKB tab)
+
+VKB sticks keep their own settings (calibration, deadzones, curves, button
+functions) on the stick, written there by VKB's tool VKBDevCfg. A USER wipe
+never touches them, but a Default reset or a firmware update can. The VKB tab:
+
+- lists your VKB controllers with PID, firmware (read from Windows' USB
+  descriptor) and layout. A stick split into two controllers shows as
+  **half A** (more axes) and **half B**, whatever order Windows uses;
+- **Test selected** opens the Controller test tab on that controller, with
+  live axis values, all 128 buttons and the hats;
+- **Device report**: a text summary to save or attach to a support request;
+- **Open VKBDevCfg** starts VKB's tool (found in Downloads, Desktop, Documents
+  or Program Files, or set its path in Settings);
+- keeps a library of the `.cfg` files VKBDevCfg saves (Get, then Save, then
+  **Import files...** here). Each file is decoded offline to check it is intact
+  and to show its firmware. **Compare with previous** shows which areas of the
+  settings changed between two backups;
+- **Back up from stick (experimental, opt-in in Settings)** reads the settings
+  off each stick, like VKBDevCfg's Get, and saves a `.cfg` VKBDevCfg can Load.
+  It only reads: the app has no code that writes to a stick, resets, calibrates
+  or updates firmware. Verified by its authors on a Gladiator EVO R at firmware
+  2.20.C, not yet on a Gladiator NXT.
+
+The `.cfg` format and the read protocol come from the MIT-licensed
+[vkbdevcfg-explained](https://github.com/brewer-corp/vkbdevcfg-explained)
+notes.
+
 ## Command line
 
 ```
