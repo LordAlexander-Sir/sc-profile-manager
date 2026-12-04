@@ -382,6 +382,11 @@
       "summary": "Also list actions you have not changed, so you can bind them.",
       "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
     },
+    "app.swap_sticks": {
+      "title": "Swap two sticks' bindings",
+      "summary": "Move everything bound on one js slot to another and the other way round, for when bindings landed on the wrong stick.",
+      "details": "Each slot keeps the device the game recorded for it; only the bindings and their axis tuning move. You see the full list first, and the file is backed up before saving. Close the game first."
+    },
     "app.collapse_all": {
       "title": "Collapse or expand all groups",
       "summary": "Fold every group header shut, or open them all again. Click a single blue group header to fold just that one.",

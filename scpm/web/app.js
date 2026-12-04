@@ -313,11 +313,11 @@ async function editBinding(key) {
     <p class="small">Type an input (button5, x, rotz, lalt+f). <b>Unbind</b> clears the game default, <b>Default</b> removes your override.</p>
     <div class="edit-rows">${rows.map((r, i) => `
       <span class="dev" title="${esc(r.name)}">${esc(r.dev)}</span>
-      <input class="field mono" data-i="${i}" value="${esc(r.value)}" aria-label="${esc(r.dev)} input">
+      <input class="field mono" data-i="${i}" value="${esc(r.value)}" placeholder="${r.default ? "game default: " + esc(r.default) : "not bound by default"}" aria-label="${esc(r.dev)} input">
       <span class="state" data-s="${i}"></span>
       <button class="btn sm" data-unbind="${i}">Unbind</button>
       <span style="display:flex;gap:6px"><button class="btn sm" data-default="${i}">Default</button>${r.dev === "kb1" ? `<button class="btn sm" data-capture="${i}">Capture</button>` : ""}</span>
-      ${r.default ? `<span class="dflt">game default: ${esc(r.default)}</span>` : ""}`).join("")}
+`).join("")}
     </div>
     <div class="toolbar"><button class="btn" id="detect-btn" data-help="edit.detect">Detect: press a stick button or move an axis</button><span class="small muted" id="detect-msg"></span></div>`;
   const state = (i) => { $(`[data-s="${i}"]`, body).textContent = { set: "", unbind: "(unbound)", default: "(game default)" }[rows[i].mode]; };
@@ -478,8 +478,27 @@ async function loadSlotRoles() {
   $("#slot-rows").innerHTML = !r.profile ? `<p class="muted" style="margin:0">Pick a profile on Bindings first.</p>` : `${dl}
     <p class="muted small" style="margin:0 0 12px">Say which physical device each js slot was bound for when you made this profile (e.g. the slot with your trigger on button1 for firing is the right stick).</p>
     <div style="display:grid;grid-template-columns:60px 200px 1fr;gap:8px 12px;align-items:center">
-    ${r.slots.map((s) => `<span class="slot" style="justify-self:start">js${s.slot}</span><input class="field" list="slot-role-list" data-slot="${s.slot}" value="${esc(s.role)}"><span class="muted small">${esc(s.product)}</span>`).join("")}</div>`;
+    ${(fillSwap(r.slots), "")}${r.slots.map((s) => `<span class="slot" style="justify-self:start">js${s.slot}</span><input class="field" list="slot-role-list" data-slot="${s.slot}" value="${esc(s.role)}"><span class="muted small">${esc(s.product)}</span>`).join("")}</div>`;
 }
+function fillSwap(slots) {
+  const opts = slots.map((x) => `<option value="${x.slot}">js${x.slot}${x.role ? " · " + esc(x.role) : ""}</option>`).join("");
+  $("#swap-a").innerHTML = opts; $("#swap-b").innerHTML = opts;
+  if (slots.length > 1) $("#swap-b").value = slots[1].slot;
+}
+$("#swap-btn").onclick = async () => {
+  const a = +$("#swap-a").value, b = +$("#swap-b").value;
+  if (!a || !b || a === b) { toast("Pick two different js slots.", "err"); return; }
+  const r = await run(() => api.swap_preview(a, b)); if (!r) return;
+  const list = (k) => (r.lists[k].length ? r.lists[k].slice(0, 40).map((x) => "  " + x).join("\n") + (r.lists[k].length > 40 ? `\n  … and ${r.lists[k].length - 40} more` : "") : "  (nothing)");
+  const txt = `Now on js${a} (${r.names["js" + a] || "?"}), will move to js${b}:\n${list("js" + a)}\n\nNow on js${b} (${r.names["js" + b] || "?"}), will move to js${a}:\n${list("js" + b)}`;
+  if (r.dirty && !(await confirmBox("Unsaved edits", "This also saves your unsaved binding edits. Continue?"))) return;
+  const ok = await modal({ title: `Swap js${a} and js${b} in ${r.file.trim()}?`,
+    body: `<p>Each slot keeps its device. Only the bindings move. The file is backed up first.</p><pre>${esc(txt)}</pre>`,
+    buttons: [{ label: "Cancel", value: false }, { label: "Swap and save", primary: true, value: true }] });
+  if (!ok) return;
+  const x = await run(() => api.swap_sticks(a, b)); if (!x) return;
+  toast(x.message, "ok"); loadBindings();
+};
 function slotValues() { const o = {}; $$("[data-slot]").forEach((i) => (o[i.dataset.slot] = i.value)); return o; }
 $("#slot-save").onclick = async () => { const r = await run(() => api.save_slot_roles(slotValues())); if (r) $("#order-msg").textContent = r.message; };
 $("#check-order").onclick = async () => {
