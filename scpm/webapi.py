@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import __version__, backup, defaults, devices, gametext, hidinfo, live, ops, vkb, vkbread
 from .config import APP_NAME, Settings
-from .descriptions import HelpDB, HelpEntry
+from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
 from .profile import Profile
 
@@ -364,10 +364,14 @@ class Api:
         return self._app_state()
 
     @exposed
-    def bindings(self, query: str = "", show_unbound: bool = False, ids: bool = False, only_input: str = ""):
+    def bindings(self, query: str = "", show_unbound: bool = False, ids: bool = False, only_input: str = "",
+                 category: str = "", device: str = ""):
+        """Rows for the Bindings table. `category` limits rows to one section (the counts in
+        `categories` ignore it, so the side list shows where search hits are); `device` keeps
+        only actions bound on that device (kb1, mo1, js1 ...)."""
         prof = self._prof
         if not prof:
-            return {"columns": [], "rows": [], "total": 0, "devices": {}, "file": "",
+            return {"columns": [], "rows": [], "total": 0, "devices": {}, "file": "", "categories": [],
                     "empty": "No profiles found. Restore a backup, or export one in game "
                              "(Options > Keybindings > Control Profiles)."}
         slots = prof.joystick_slots() or [1, 2, 3]
@@ -378,8 +382,16 @@ class Api:
             keys |= {tuple(k.split("/", 1)) for k in self._snapshot.actions}
         q = query.strip().lower()
         h = self._help
-        order = (lambda k: k) if ids else (lambda k: (h.map_title(k[0]).lower(), h.action_title(*k).lower()))
-        rows = []
+        cats: dict[str, str] = {}
+        def cat(amap):
+            if amap not in cats:
+                cats[amap] = h.category(amap)
+            return cats[amap]
+        if ids:
+            order = lambda k: (category_order(cat(k[0])), k)
+        else:
+            order = lambda k: (category_order(cat(k[0])), h.map_title(k[0]).lower(), h.action_title(*k).lower())
+        rows, counts = [], {}
         for key in sorted(keys, key=order):
             b = binds.get(key)
             group = key[0] if ids else h.map_title(key[0])
@@ -395,10 +407,18 @@ class Api:
                 continue
             if only_input and only_input not in inputs:
                 continue
-            rows.append({"key": SEP.join(key), "group": group, "action": title, "id": "/".join(key),
-                         "cells": cells, "inputs": inputs, "changed": key in self._changed})
+            if device and not any(i.startswith(device + "_") for i in inputs):
+                continue
+            c = cat(key[0])
+            counts[c] = counts.get(c, 0) + 1
+            if category and c != category:
+                continue
+            rows.append({"key": SEP.join(key), "group": group, "category": c, "action": title,
+                         "id": "/".join(key), "cells": cells, "inputs": inputs, "changed": key in self._changed})
+        all_cats = sorted({cat(k[0]) for k in keys}, key=category_order)
         return {"columns": cols, "rows": rows, "total": len(binds), "devices": self._device_names(),
-                "file": prof.path.name, "dirty": prof.dirty}
+                "file": prof.path.name, "dirty": prof.dirty,
+                "categories": [{"name": n, "count": counts.get(n, 0)} for n in all_cats]}
 
     @exposed
     def action_info(self, key: str):

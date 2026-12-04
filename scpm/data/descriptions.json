@@ -381,6 +381,11 @@
       "summary": "Also list actions you have not changed, so you can bind them.",
       "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
     },
+    "app.device_filter": {
+      "title": "Show bindings on one device",
+      "summary": "Show only the actions bound on that device, for example everything on your left stick.",
+      "details": "The column for that device is highlighted. Pick All devices to see everything again."
+    },
     "app.game_ids": {
       "title": "Game IDs",
       "summary": "Show the game's internal names (v_strafe_forward) instead of friendly names.",
