@@ -8,6 +8,10 @@ if "%~1"=="" (
     echo First start: installing the window component ^(pywebview^). This takes a moment...
     %PY% -m pip install --user --disable-pip-version-check -q pywebview
   )
+  %PY% -c "import zstandard" >nul 2>nul || %PY% -c "import compression.zstd" >nul 2>nul || (
+    echo Installing the part that reads the game's files ^(zstandard^)...
+    %PY% -m pip install --user --disable-pip-version-check -q zstandard
+  )
 )
 %PY% -m scpm %*
 if errorlevel 1 pause

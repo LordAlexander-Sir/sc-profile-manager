@@ -232,7 +232,9 @@ async function loadBindings() {
   S.gameNames = r.game_names;
   const note = $("#names-note");
   note.hidden = !!r.game_names;
-  note.textContent = r.game_names ? "" : `Action names are the app's own guesses until the game's names are loaded: ${r.game_text}`;
+  $("#names-note-text").textContent = r.game_names ? "" : (S.patchError
+    ? `Could not load the game's names: ${S.patchError.split("\n")[0]}`
+    : "Action names are the app's own guesses until the game's names are loaded.");
   lightRows();
   if (S.selKey && S.rowEls.has(S.selKey)) selectRow(S.selKey, false); else renderDetail();
 }
@@ -628,6 +630,7 @@ async function startPatch(fn, auto = false) {
   $("#patch-report").textContent = "Reading default bindings from Data.p4k… (can take a minute)";
   try {
     const r = await fn();
+    S.patchError = "";
     if (r.cancelled) { loadPatch(); return; }
     await loadPatch(r);
     if (r.changes || r.broken) {
@@ -637,9 +640,17 @@ async function startPatch(fn, auto = false) {
     loadBindings();
   } catch (e) {
     $("#patch-report").textContent = e.message;
+    S.patchError = e.message;
     if (!auto) alertBox("Patch check", e.message);
+    loadBindings();
   }
 }
+$("#names-load").onclick = async () => {
+  const b = $("#names-load"); b.disabled = true; b.textContent = "Reading the game files… (up to a minute)";
+  S.patchError = "";
+  await startPatch(() => call("patch_check", true));
+  b.disabled = false; b.textContent = "Load game names";
+};
 $("#patch-run").onclick = () => startPatch(() => call("patch_check", true));
 $("#patch-file").onclick = () => startPatch(() => call("patch_from_file"));
 $("#patch-snapshots").onclick = () => run(() => api.open_folder("snapshots"));
