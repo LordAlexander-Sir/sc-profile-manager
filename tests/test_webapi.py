@@ -226,3 +226,27 @@ def test_stale_bindings_are_listed_and_fixed(api):
     b = api._prof.bindings()
     assert b[("spaceship_weapons", "v_renamed_action")].inputs == {"js2": "button7"}
     assert ("spaceship_weapons", "v_old_action") not in b
+
+
+def test_swap_sticks_moves_bindings_not_devices(api):
+    api.load_profile("layout_test_exported.xml")
+    before = api._prof.bindings()
+    prods = {d["instance"]: d["product"] for d in api._prof.devices() if d["type"] == "joystick"}
+    pv = api.swap_preview(1, 2)
+    assert pv["lists"]["js1"] and pv["lists"]["js2"]
+    assert "Swapped" in api.swap_sticks(1, 2)["message"]
+    after = Profile(api._ch.mappings_dir / "layout_test_exported.xml")
+    swap = {"js1": "js2", "js2": "js1"}
+    for k, b in before.items():
+        assert after.bindings()[k].inputs == {swap.get(d, d): v for d, v in b.inputs.items()}
+    assert {d["instance"]: d["product"] for d in after.devices() if d["type"] == "joystick"} == prods
+    assert len(api.backups(True)["items"]) >= 2                    # safety copy made first
+
+
+def test_search_finds_unbound_actions(api):
+    from scpm import defaults
+    from scpm.defaults import Snapshot
+    api._snapshot = Snapshot("2", "now", defaults.parse_defaults((FX / "defaultProfile_new.xml").read_bytes()))
+    api.load_profile("layout_test_exported.xml")
+    assert not any(r["id"].endswith("v_new_feature") for r in api.bindings()["rows"])
+    assert any(r["id"].endswith("v_new_feature") for r in api.bindings(query="new feature")["rows"])

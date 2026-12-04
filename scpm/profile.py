@@ -214,6 +214,40 @@ class Profile:
         self.dirty = True
         return changed
 
+    def swap_joystick_bindings(self, a: int, b: int) -> int:
+        """Move everything bound on js<a> to js<b> and the other way round, while
+        each slot keeps the device the game recorded for it (the Product). Use it
+        when bindings ended up on the wrong stick. Per-slot tuning (invert, curves)
+        travels with the bindings. Returns the number of bindings moved."""
+        a, b = int(a), int(b)
+        if a == b:
+            return 0
+        products = {}
+        for o in self.container.findall("options"):
+            if o.get("type") == "joystick":
+                products[int(o.get("instance", "0") or 0)] = o.get("Product")
+        hdr = self.root.find("CustomisationUIHeader/devices")
+        hdr_names = {}
+        if hdr is not None:
+            for j in hdr.findall("joystick"):
+                hdr_names[int(j.get("instance", "0") or 0)] = dict(j.attrib)
+        n = self.remap_joysticks({a: b, b: a})
+        for o in self.container.findall("options"):
+            if o.get("type") == "joystick":
+                inst = int(o.get("instance", "0") or 0)
+                if inst in (a, b):
+                    if products.get(inst) is None:
+                        o.attrib.pop("Product", None)
+                    else:
+                        o.set("Product", products[inst])
+        if hdr is not None:
+            for j in hdr.findall("joystick"):
+                inst = int(j.get("instance", "0") or 0)
+                if inst in (a, b) and inst in hdr_names:
+                    j.attrib.clear()
+                    j.attrib.update(hdr_names[inst])
+        return n
+
     # ---- writing ------------------------------------------------------
     def to_bytes(self) -> bytes:
         ET.indent(self.tree, space=" ")

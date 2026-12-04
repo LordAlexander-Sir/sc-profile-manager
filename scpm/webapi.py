@@ -396,7 +396,7 @@ class Api:
         cols = ["kb1", "mo1"] + [f"js{i}" for i in slots] + ["gp1"]
         binds = prof.bindings()
         keys = set(binds)
-        if show_unbound and self._snapshot:
+        if (show_unbound or query.strip()) and self._snapshot:   # a search also finds actions you have not bound
             keys |= {tuple(k.split("/", 1)) for k in self._snapshot.actions}
         q = query.strip().lower()
         h = self._help
@@ -598,6 +598,30 @@ class Api:
         desc = ", ".join(f"js{a} → js{b}" for a, b in sorted(mapping.items()))
         return {"mapping": {str(a): b for a, b in mapping.items()}, "describe": desc,
                 "problems": problems, "dirty": prof.dirty, "file": prof.path.name}
+
+    @exposed
+    def swap_preview(self, a: int, b: int):
+        """What is bound on js<a> and js<b>, to show before swapping them."""
+        prof = self._need_profile()
+        a, b = int(a), int(b)
+        out = {f"js{a}": [], f"js{b}": []}
+        for (am, ac), bd in sorted(prof.bindings().items(), key=lambda kv: self._help.action_title(*kv[0]).lower()):
+            for dev, val in bd.inputs.items():
+                if dev in out and val:
+                    out[dev].append(f"{self._help.action_title(am, ac)}: {val}")
+        names = self._device_names()
+        return {"a": a, "b": b, "file": prof.path.name, "dirty": prof.dirty,
+                "lists": out, "names": {k: names.get(k, "") for k in out}}
+
+    @exposed
+    def swap_sticks(self, a: int, b: int):
+        """Swap all bindings between two js slots and save (backed up first)."""
+        prof = self._need_profile()
+        n = prof.swap_joystick_bindings(int(a), int(b))
+        ops.write_profile(self._settings, self._ch, prof, "before_stick_swap")
+        self._load_profile(self._prof_label)
+        return {"message": f"Swapped {n} bindings between js{a} and js{b} in {prof.path.name}. "
+                           "The old file was backed up first (Backups, safety copies)."}
 
     @exposed
     def apply_order(self, mapping: dict):
