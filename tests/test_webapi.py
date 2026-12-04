@@ -68,6 +68,30 @@ def test_bindings_edit_and_save(api):
     assert saved[("spaceship_movement", "v_pitch")].inputs == {"js1": "y", "js2": "button30"}
 
 
+def test_bindings_sections_and_device_filter(api):
+    api.load_profile("layout_test_exported.xml")
+    b = api.bindings()
+    cats = {c["name"]: c["count"] for c in b["categories"]}
+    assert cats["Flight"] >= 1 and sum(cats.values()) == len(b["rows"])
+    flight = api.bindings(category="Flight")
+    assert flight["rows"] and {r["category"] for r in flight["rows"]} == {"Flight"}
+    assert {c["name"]: c["count"] for c in flight["categories"]} == cats   # counts ignore the section
+    js2 = api.bindings(device="js2")["rows"]
+    assert js2 and all(any(i.startswith("js2_") for i in r["inputs"]) for r in js2)
+    assert len(js2) < len(b["rows"])
+
+
+def test_fallback_categories():
+    from scpm.descriptions import fallback_category
+    assert fallback_category("spaceship_movement") == "Flight"
+    assert fallback_category("spaceship_targeting_advanced") == "Weapons & combat"
+    assert fallback_category("spaceship_mining") == "Mining & salvage"
+    assert fallback_category("vehicle_driver") == "Ground vehicles"
+    assert fallback_category("zero_gravity_eva") == "EVA"
+    assert fallback_category("spaceship_something_new") == "Ship systems"
+    assert fallback_category("weird_map") == "Other"
+
+
 def test_errors_come_back_as_messages(api):
     assert "error" in api.restore("nope")
     assert "error" in api.set_binding("a\x1fb", {"zz9": "x"})

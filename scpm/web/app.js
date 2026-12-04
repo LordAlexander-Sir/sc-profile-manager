@@ -94,7 +94,7 @@ function helpHtml(e) {
 // ------------------------------------------------------------------ state
 const S = {
   view: "bindings", app: null, rows: [], rowEls: new Map(), inputRows: new Map(), selKey: "",
-  query: "", pressedOnly: false, jump: true, unbound: false, ids: false, filterInput: "",
+  query: "", pressedOnly: false, jump: true, unbound: false, ids: false, filterInput: "", cat: "", dev: "",
   liveSeq: 0, active: new Set(), last: "", devices: [], testGuid: "", dirty: false,
 };
 
@@ -165,23 +165,57 @@ chip("#chip-pressed", "pressedOnly", () => { if (!S.pressedOnly) S.filterInput =
 
 function setDirty(d) { S.dirty = d; $("#save-btn").disabled = !d; }
 
+const DEV_NAMES = { kb1: "Keyboard", mo1: "Mouse", gp1: "Gamepad" };
+function devLabel(c) {
+  if (DEV_NAMES[c]) return DEV_NAMES[c];
+  const d = (S.devices || []).find((x) => "js" + x.slot === c);
+  return d?.role ? `${c} · ${d.role}` : c;
+}
+function drawDevFilter(cols) {
+  const el = $("#bind-dev-filter");
+  el.innerHTML = [["", "All devices"], ...cols.filter((c) => c !== "gp1").map((c) => [c, devLabel(c)])]
+    .map(([c, t]) => `<button class="${S.dev === c ? "on" : ""}" data-dev="${c}">${esc(t)}</button>`).join("");
+  $$("button", el).forEach((b) => (b.onclick = () => { S.dev = b.dataset.dev; loadBindings(); }));
+}
+function drawCats(cats) {
+  const el = $("#bind-cats");
+  const total = cats.reduce((a, c) => a + c.count, 0);
+  el.innerHTML = [{ name: "", label: "All sections", count: total }, ...cats]
+    .map((c) => `<button class="${S.cat === c.name ? "on" : ""} ${c.count ? "" : "empty"}" data-cat="${esc(c.name)}">
+      <span>${esc(c.label || c.name)}</span><span class="n">${c.count}</span></button>`).join("");
+  $$("button", el).forEach((b) => (b.onclick = () => { S.cat = b.dataset.cat; loadBindings(); }));
+}
 async function loadBindings() {
-  const r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : ""));
+  let r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", S.cat, S.dev));
   if (!r) return;
+  if (S.cat && !r.categories.some((c) => c.name === S.cat)) {   // section gone (other profile)
+    S.cat = ""; r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", "", S.dev));
+    if (!r) return;
+  }
   S.rows = r.rows;
   setDirty(!!r.dirty);
   const wrap = $("#bind-table");
+  drawCats(r.categories || []);
+  S.cols = r.columns; drawDevFilter(r.columns);
   if (!r.columns.length) { wrap.innerHTML = `<div class="empty">${esc(r.empty)}</div>`; $("#bind-count").textContent = ""; renderDetail(); return; }
-  const names = { kb1: "Keyboard", mo1: "Mouse", gp1: "Gamepad" };
-  const head = r.columns.map((c) => `<th title="${esc(r.devices[c] || "")}">${esc(names[c] || c)}</th>`).join("");
-  const body = r.rows.map((row, i) => `<tr data-i="${i}" class="${row.changed ? "changed" : ""}">
-      <td class="grp">${esc(row.group)}</td>
+  const head = r.columns.map((c) => `<th class="${c === S.dev ? "devcol" : ""}" title="${esc(r.devices[c] || "")}">${esc(DEV_NAMES[c] || c)}</th>`).join("");
+  const span = r.columns.length + 1;
+  let lastCat = "", lastSect = "";
+  const body = r.rows.map((row, i) => {
+    let h = "";
+    if (!S.cat && row.category !== lastCat) { h += `<tr class="cat"><td colspan="${span}">${esc(row.category)}</td></tr>`; lastSect = ""; }
+    if (row.group !== lastSect) h += `<tr class="sect"><td colspan="${span}">${esc(row.group)}</td></tr>`;
+    lastCat = row.category; lastSect = row.group;
+    return h + `<tr data-i="${i}" class="${row.changed ? "changed" : ""}">
       <td class="two" title="${esc(row.id)}"><b>${esc(row.action)}</b></td>
-      ${r.columns.map((c) => { const v = row.cells[c]; return `<td class="inp ${v === "(unbound)" ? "unbound" : ""}" data-in="${v && v !== "(unbound)" ? esc(c + "_" + v) : ""}">${esc(v || "")}</td>`; }).join("")}
-    </tr>`).join("");
-  wrap.innerHTML = `<table class="tbl"><thead><tr><th>Group</th><th>Action</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+      ${r.columns.map((c) => { const v = row.cells[c]; return `<td class="inp ${c === S.dev ? "devcol" : ""} ${v === "(unbound)" ? "unbound" : ""}" data-in="${v && v !== "(unbound)" ? esc(c + "_" + v) : ""}">${esc(v || "")}</td>`; }).join("")}
+    </tr>`;
+  }).join("");
+  wrap.innerHTML = r.rows.length
+    ? `<table class="tbl"><thead><tr><th>Action</th>${head}</tr></thead><tbody>${body}</tbody></table>`
+    : `<div class="empty">Nothing here${S.dev ? ` is bound on ${esc(devLabel(S.dev))}` : ""}${S.query ? ` matches "${esc(S.query)}"` : ""}. Try All sections${S.dev ? " or All devices" : ""}.</div>`;
   S.rowEls = new Map(); S.inputRows = new Map();
-  $$("tbody tr", wrap).forEach((tr) => {
+  $$("tbody tr[data-i]", wrap).forEach((tr) => {
     const row = S.rows[+tr.dataset.i];
     S.rowEls.set(row.key, tr);
     row.inputs.forEach((inp) => { if (!S.inputRows.has(inp)) S.inputRows.set(inp, []); S.inputRows.get(inp).push(tr); });
@@ -302,6 +336,7 @@ async function refreshDeviceCards() {
   S.devices = r.items;
   S.liveError = r.live_error;
   drawDeviceCards();
+  if (S.cols) drawDevFilter(S.cols);
 }
 function drawDeviceCards() {
   const lastSlot = S.last ? S.last.split("_")[0] : "";
@@ -334,7 +369,14 @@ async function pollLive() {
       const n = (r.bound[r.last] || []).length;
       $("#live-info").innerHTML = `Last pressed <b class="mono" style="color:var(--accent-text)">${esc(r.last.replace("_", " "))}</b> · ${n} binding${n === 1 ? "" : "s"} use it`;
       if (S.pressedOnly && S.filterInput !== r.last) { S.filterInput = r.last; loadBindings(); }
-      else if (S.jump && S.view === "bindings") S.inputRows.get(r.last)?.[0]?.scrollIntoView({ block: "nearest" });
+      else if (S.jump && S.view === "bindings") {
+        const tr = S.inputRows.get(r.last)?.[0];
+        if (tr) tr.scrollIntoView({ block: "nearest" });
+        else if (n && r.new.length && (S.cat || S.dev)) {   // bound, but in another section: show all
+          S.cat = ""; if (S.dev && !r.last.startsWith(S.dev + "_")) S.dev = "";
+          loadBindings().then(() => S.inputRows.get(r.last)?.[0]?.scrollIntoView({ block: "nearest" }));
+        }
+      }
     } else if (!r.ok && r.error) {
       $("#live-info").textContent = r.error;
     } else if (!S.last && r.ok) {

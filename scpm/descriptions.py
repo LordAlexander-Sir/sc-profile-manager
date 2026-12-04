@@ -56,6 +56,40 @@ def _merge(a: dict, b: dict) -> dict:
     return out
 
 
+# Used when the game's own section names are not loaded. Order = order shown.
+CATEGORIES = [
+    ("Flight", ("spaceship_movement", "spaceship_quantum", "spaceship_docking", "ifcs")),
+    ("Weapons & combat", ("spaceship_weapons", "spaceship_missiles", "spaceship_defensive",
+                          "spaceship_auto_weapons", "spaceship_targeting", "spaceship_target")),
+    ("Ship systems", ("spaceship_power", "spaceship_general", "spaceship_hud", "spaceship_view",
+                      "spaceship_radar", "spaceship_scanning", "spaceship_ping", "seat_", "lights_")),
+    ("Mining & salvage", ("spaceship_mining", "spaceship_salvage", "mining", "salvage", "tractor_beam")),
+    ("Turrets", ("turret",)),
+    ("Ground vehicles", ("vehicle",)),
+    ("On foot", ("player", "prone", "incapacitated")),
+    ("EVA", ("zero_gravity", "eva")),
+    ("Camera", ("view_", "flycam", "spectator", "camera")),
+    ("Menus & mobiGlas", ("mapui", "mobiglas", "ui_", "stopwatch", "character_customizer", "default")),
+]
+
+
+def fallback_category(amap: str) -> str:
+    a = amap.lower()
+    best, best_len = "Other", 0
+    for name, prefixes in CATEGORIES:
+        for p in prefixes:
+            if a.startswith(p) and len(p) > best_len:
+                best, best_len = name, len(p)
+    if best == "Other" and a.startswith("spaceship"):
+        best = "Ship systems"
+    return best
+
+
+def category_order(name: str) -> tuple:
+    names = [n for n, _ in CATEGORIES]
+    return (names.index(name) if name in names else len(names), name.lower())
+
+
 class HelpDB:
     def __init__(self, curated: dict | None = None, user: dict | None = None):
         self.data = _merge(curated or {}, user or {})
@@ -105,6 +139,19 @@ class HelpDB:
         if cur.get("title"):
             return cur["title"]
         return self.loc(self.map_labels.get(amap, "")) or self.humanize(amap)
+
+    def category(self, amap: str) -> str:
+        """The top-level section an action map sits under, like the game's keybinding menu."""
+        cur = self.maps_cur.get(amap, {})
+        if cur.get("category"):
+            return cur["category"]
+        for k, d in self.defaults.items():
+            if k.startswith(amap + "/"):
+                game = self.loc(d.get("category", ""))
+                if game and self.loc(d.get("map_label", "")) != game:
+                    return game
+                break
+        return fallback_category(amap)
 
     def action_title(self, amap: str, action: str) -> str:
         d = self.defaults.get(f"{amap}/{action}", {})
