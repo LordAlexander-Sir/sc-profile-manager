@@ -382,6 +382,16 @@
       "summary": "Also list actions you have not changed, so you can bind them.",
       "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
     },
+    "app.fix_stale": {
+      "title": "Fix old bindings",
+      "summary": "Apply what you picked for each old binding: move it to the action it most likely became, or delete it.",
+      "details": "Guesses come from the last update's rename list, the same action name in another group, or a very similar name. Nothing is written until you press Save changes on Bindings."
+    },
+    "app.load_names": {
+      "title": "Load game names",
+      "summary": "Read the game's own action names and descriptions from Data.p4k, so the list matches the in-game Keybindings menu.",
+      "details": "This is the same as running Patch check. It only reads the game files, never changes them. It can take up to a minute."
+    },
     "app.device_filter": {
       "title": "Show bindings on one device",
       "summary": "Show only the actions bound on that device, for example everything on your left stick.",

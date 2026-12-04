@@ -184,3 +184,26 @@ def test_page_files_and_calls_exist():
     page_ids = set(re.findall(r'id="([\w-]+)"', html))
     made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list"}
     assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
+
+
+def test_stale_bindings_are_listed_and_fixed(api):
+    from scpm import defaults
+    from scpm.defaults import Snapshot, suggest_replacement
+    acts = defaults.parse_defaults((FX / "defaultProfile_new.xml").read_bytes())
+    assert suggest_replacement("spaceship_flight/v_pitch", acts) == ("spaceship_movement/v_pitch", "moved to another group")
+    assert suggest_replacement("spaceship_movement/v_ifcs_toggle_cruise_ctrl", acts)[0] == \
+        "spaceship_movement/v_ifcs_toggle_cruise_control"
+    assert suggest_replacement("spaceship_weapons/zzz", acts) == (None, "")
+    api._snapshot = Snapshot("2", "now", acts)
+    api.load_profile("layout_test_exported.xml")
+    items = api.stale()["items"]
+    assert [i["key"] for i in items] == ["spaceship_weapons/v_old_action"]
+    assert items[0]["inputs"] == "js2 button7" and items[0]["suggest"] == ""
+    api._report = defaults.PatchReport("1", "2", renamed={"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"})
+    assert api.stale()["items"][0]["suggest"] == "spaceship_weapons/v_renamed_action"
+    r = api.fix_stale({"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"}, [])
+    assert "Moved 1" in r["message"] and r["dirty"]
+    assert api.stale()["items"] == []
+    b = api._prof.bindings()
+    assert b[("spaceship_weapons", "v_renamed_action")].inputs == {"js2": "button7"}
+    assert ("spaceship_weapons", "v_old_action") not in b

@@ -340,6 +340,44 @@ def check_profiles(report: PatchReport, new: Snapshot, profiles: list) -> None:
             report.broken[prof.path.name] = sorted(missing)
 
 
+def suggest_replacement(key: str, actions: dict[str, dict], renamed: dict[str, str] | None = None):
+    """Best guess at what a missing action became in the current game.
+    Returns (new_key, reason) or (None, "")."""
+    if renamed and renamed.get(key) in actions:
+        return renamed[key], "renamed in the last update"
+    o_map, o_name = key.split("/", 1)
+    same_name = [k for k in actions if k.split("/", 1)[1] == o_name]
+    if same_name:
+        return same_name[0], "moved to another group"
+    best, best_score = None, 0.0
+    for k in actions:
+        n_map, n_name = k.split("/", 1)
+        score = difflib.SequenceMatcher(None, o_name, n_name).ratio() + (0.08 if n_map == o_map else 0)
+        if score > best_score:
+            best, best_score = k, score
+    if best and best_score >= 0.88:
+        return best, "similar name"
+    return None, ""
+
+
+def remove_actions(profile, keys) -> int:
+    """Drop the profile's bindings for these actions (the game ignores them anyway)."""
+    removed = 0
+    for key in keys:
+        o_map, o_act = key.split("/", 1)
+        am = next((e for e in profile.container.findall("actionmap") if e.get("name") == o_map), None)
+        el = next((e for e in am.findall("action") if e.get("name") == o_act), None) if am is not None else None
+        if el is None:
+            continue
+        am.remove(el)
+        if not list(am):
+            profile.container.remove(am)
+        removed += 1
+    if removed:
+        profile.dirty = True
+    return removed
+
+
 def apply_renames(profile, renames: dict[str, str]) -> int:
     """Move bindings from renamed actions onto their new names. Returns count."""
     moved = 0
@@ -353,7 +391,10 @@ def apply_renames(profile, renames: dict[str, str]) -> int:
         if src is None:
             continue
         dst = profile._action_el(n_map, n_act, create=True)
+        dev = lambda e: (e.get("input") or "").strip().split("_", 1)[0]
         for rb in list(src):
+            for same in [e for e in dst if e.tag == rb.tag and dev(e) and dev(e) == dev(rb)]:
+                dst.remove(same)            # the moved binding replaces one on the same device
             dst.append(rb)
         src_am.remove(src)
         if not list(src_am):
