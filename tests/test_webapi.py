@@ -197,7 +197,7 @@ def test_page_files_and_calls_exist():
     # every id the script looks up is in the page
     ids = set(re.findall(r'\$\("#([\w-]+)', js))
     page_ids = set(re.findall(r'id="([\w-]+)"', html))
-    made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list"}
+    made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list", "show-all-inline"}
     assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
 
 
@@ -250,3 +250,16 @@ def test_search_finds_unbound_actions(api):
     api.load_profile("layout_test_exported.xml")
     assert not any(r["id"].endswith("v_new_feature") for r in api.bindings()["rows"])
     assert any(r["id"].endswith("v_new_feature") for r in api.bindings(query="new feature")["rows"])
+
+
+def test_game_defaults_show_in_grey_for_untouched_actions(api):
+    from scpm import defaults
+    from scpm.defaults import Snapshot
+    api._snapshot = Snapshot("2", "now", defaults.parse_defaults((FX / "defaultProfile_new.xml").read_bytes()))
+    api.load_profile("layout_test_exported.xml")
+    r = api.bindings(show_unbound=True)
+    assert r["have_defaults"]
+    new = next(x for x in r["rows"] if x["id"].endswith("v_new_feature"))
+    assert not new["custom"] and new["cells"] == {} and new["defaults"]
+    fire = next(x for x in r["rows"] if x["id"] == "spaceship_weapons/v_attack1_group1")
+    assert "mo1" in fire["defaults"]                       # mouse1 is the game default, not overridden

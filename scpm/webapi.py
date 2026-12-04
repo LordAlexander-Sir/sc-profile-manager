@@ -410,6 +410,8 @@ class Api:
         else:
             order = lambda k: (category_order(cat(k[0])), h.map_title(k[0]).lower(), h.action_title(*k).lower())
         rows, counts = [], {}
+        snap_acts = self._snapshot.actions if self._snapshot else {}
+        dflt_col = {"kb1": "kb", "mo1": "mo", "js1": "js", "gp1": "gp"}   # the game's defaults apply to the first device
         for key in sorted(keys, key=order):
             b = binds.get(key)
             group = key[0] if ids else h.map_title(key[0])
@@ -420,6 +422,13 @@ class Api:
                     cells[c] = b.inputs[c] or "(unbound)"
                     if b.inputs[c]:
                         inputs.append(f"{c}_{b.inputs[c]}")
+            dflt = {}
+            d = snap_acts.get("/".join(key))
+            if d:
+                for c in cols:
+                    v = (d.get(dflt_col.get(c, "")) or "").strip()
+                    if v and c not in cells:
+                        dflt[c] = v
             if q and q not in (" ".join([group, title, *cells.values(), *key])).lower() \
                     and q not in h.search_text(*key):
                 continue
@@ -432,11 +441,12 @@ class Api:
             if category and c != category:
                 continue
             rows.append({"key": SEP.join(key), "group": group, "category": c, "action": title,
-                         "id": "/".join(key), "cells": cells, "inputs": inputs, "changed": key in self._changed})
+                         "id": "/".join(key), "cells": cells, "defaults": dflt, "inputs": inputs,
+                         "changed": key in self._changed, "custom": b is not None})
         all_cats = sorted({cat(k[0]) for k in keys}, key=category_order)
         return {"columns": cols, "rows": rows, "total": len(binds), "devices": self._device_names(),
                 "file": prof.path.name, "dirty": prof.dirty, "game_names": bool(h.text),
-                "game_text": h.game_text_status,
+                "game_text": h.game_text_status, "have_defaults": bool(snap_acts),
                 "categories": [{"name": n, "count": counts.get(n, 0)} for n in all_cats]}
 
     @exposed
