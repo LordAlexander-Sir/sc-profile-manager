@@ -199,6 +199,10 @@ def test_stale_bindings_are_listed_and_fixed(api):
     items = api.stale()["items"]
     assert [i["key"] for i in items] == ["spaceship_weapons/v_old_action"]
     assert items[0]["inputs"] == "js2 button7" and items[0]["suggest"] == ""
+    profs = api.stale()["profiles"]
+    assert profs[0]["active"] and profs[0]["file"] == "actionmaps.xml"          # in-use file first
+    assert next(p for p in profs if p["file"] == "layout_test_exported.xml") == \
+        {"label": "layout_test_exported.xml", "file": "layout_test_exported.xml", "count": 1, "active": False, "open": True}
     api._report = defaults.PatchReport("1", "2", renamed={"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"})
     assert api.stale()["items"][0]["suggest"] == "spaceship_weapons/v_renamed_action"
     r = api.fix_stale({"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"}, [])

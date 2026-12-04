@@ -630,9 +630,21 @@ async function loadPatch(r) {
 async function loadStale() {
   const r = await run(() => api.stale()); if (!r) return;
   S.stale = r.items;
-  $("#stale-card").hidden = !r.items.length;
-  if (!r.items.length) return;
-  $("#stale-title").textContent = `${r.items.length} binding${r.items.length === 1 ? "" : "s"} in ${r.file.trim()} the game no longer uses`;
+  const others = (r.profiles || []).filter((p) => p.count);
+  $("#stale-card").hidden = !others.length && !r.items.length;
+  if ($("#stale-card").hidden) return;
+  $("#stale-files").innerHTML = `<span class="small muted">Files:</span>` + (r.profiles || []).map((p) =>
+    `<button class="chip ${p.open ? "on" : ""}" data-prof="${esc(p.label)}" title="${p.active ? "The profile the game uses now" : "An exported profile, only used if you load it in game"}">${esc(p.file)}${p.active ? " (in use)" : ""} · ${p.count ? `${p.count} old` : "all fine"}</button>`).join("");
+  $$("#stale-files [data-prof]").forEach((b) => (b.onclick = async () => {
+    if (S.dirty && !(await confirmBox("Unsaved changes", "You have unsaved binding changes. Discard them?", "Discard"))) return;
+    const x = await run(() => api.load_profile(b.dataset.prof));
+    if (x) { S.app = x; renderProfiles(); await loadBindings(); await loadStale(); }
+  }));
+  $("#stale-title").textContent = r.items.length
+    ? `${r.items.length} binding${r.items.length === 1 ? "" : "s"} in ${r.file.trim()} the game no longer uses`
+    : (r.active ? `Your current profile (${r.file.trim()}) is fine. Nothing to fix.` : `${r.file.trim()} is fine.`);
+  $("#stale-apply").hidden = !r.items.length;
+  if (!r.items.length) { $("#stale-table").innerHTML = ""; return; }
   $("#stale-table").innerHTML = `<table class="tbl"><thead><tr><th>Your old binding</th><th>On</th><th>What to do</th></tr></thead><tbody>${r.items.map((it, i) => `
     <tr><td class="two" title="${esc(it.key)}"><b>${esc(it.title)}</b><span>${esc(it.group)} · <span class="mono">${esc(it.key.split("/")[1])}</span></span></td>
       <td class="mono small">${esc(it.inputs)}</td>
@@ -662,9 +674,11 @@ async function startPatch(fn, auto = false) {
     await loadPatch(r);
     if (r.changes || r.broken) {
       show("patch");
-      alertBox(r.broken ? "Some of your bindings no longer work" : "Game update", r.broken
-        ? "The game has no action by that name any more, so these bindings do nothing. The Patch check page lists them with a suggested fix for each."
-        : "The game update changed default bindings. See Patch check.");
+      const old = (r.old_broken || []).map((p) => p.file).join(", ");
+      if (r.active_broken) alertBox("Some of your bindings no longer work", `${r.active_broken} binding${r.active_broken === 1 ? "" : "s"} in the profile the game uses (actionmaps.xml) point at actions the game no longer has, so they do nothing. The Patch check page lists them with a suggested fix for each.`
+        + (old ? ` Older exported profiles have some too: ${old}.` : ""));
+      else if (old) toast(`Your active profile is fine. Older exported profiles have bindings from earlier game versions that no longer work: ${old}. They only matter if you load them in game.`, "ok");
+      else alertBox("Game update", "The game update changed default bindings. See Patch check.");
     }
     loadBindings();
   } catch (e) {
