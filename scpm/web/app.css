@@ -145,6 +145,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .tbl .two span { display: block; font-size: 12px; color: var(--dim); }
 .tbl .inp { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
 .tbl .inp.unbound { color: var(--dim); font-style: italic; }
+.tbl .inp.dflt { color: var(--dim); }
 .tbl .check { width: 34px; }
 .empty { padding: 28px; color: var(--dim); text-align: center; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
