@@ -158,6 +158,12 @@
         <button class="btn" id="patch-renames" data-help="app.move_renamed" disabled>Move bindings of renamed actions</button>
         <button class="btn primary" id="patch-run" data-help="app.patch_check">Check now</button>
       </div>
+      <div class="card" id="stale-card" hidden style="flex-shrink:0;max-height:55%;display:flex;flex-direction:column">
+        <div class="card-head"><h2 id="stale-title">Bindings the game no longer uses</h2><span class="spacer"></span>
+          <button class="btn primary sm" id="stale-apply" data-help="app.fix_stale">Apply</button></div>
+        <p class="small muted" style="margin:0 16px 8px">These bindings are in your profile, but the current game has no action with that name, so they do nothing. Pick what to do with each, press Apply, then Save changes on Bindings.</p>
+        <div class="table-wrap" id="stale-table"></div>
+      </div>
       <div class="card" style="flex-grow:1;min-height:0;display:flex;flex-direction:column"><pre class="report" id="patch-report"></pre></div>
     </section>
 

@@ -715,6 +715,48 @@ class Api:
         return self._run_patch(raw=Path(path).read_bytes())
 
     @exposed
+    def stale(self):
+        """Bindings in the open profile on actions the current game no longer has,
+        each with a guess at what it became."""
+        snap, prof, h = self._snapshot, self._prof, self._help
+        if not snap or not prof:
+            return {"items": [], "ready": bool(snap), "file": prof.path.name if prof else ""}
+        renamed = self._report.renamed if self._report else {}
+        items = []
+        for (am, ac), b in sorted(prof.bindings().items()):
+            key = f"{am}/{ac}"
+            ins = [f"{d} {v}" for d, v in b.inputs.items() if v]
+            if key in snap.actions or not ins:
+                continue
+            new, why = defaults.suggest_replacement(key, snap.actions, renamed)
+            nb = prof.bindings().get(tuple(new.split("/", 1))) if new else None
+            items.append({"key": key, "title": h.action_title(am, ac), "group": h.map_title(am),
+                          "inputs": ", ".join(ins), "suggest": new or "", "why": why,
+                          "suggest_title": h.action_title(*new.split("/", 1)) if new else "",
+                          "suggest_group": h.map_title(new.split("/", 1)[0]) if new else "",
+                          "suggest_has": ", ".join(f"{d} {v}" for d, v in nb.inputs.items() if v) if nb else ""})
+        return {"items": items, "ready": True, "file": prof.path.name}
+
+    @exposed
+    def fix_stale(self, moves: dict, remove: list):
+        """Move bindings old -> new, and drop the ones in `remove`. Not saved until Save changes."""
+        prof = self._need_profile()
+        snap = self._snapshot
+        moves = {o: n for o, n in (moves or {}).items() if n and (not snap or n in snap.actions)}
+        moved = defaults.apply_renames(prof, moves)
+        dropped = defaults.remove_actions(prof, remove or [])
+        self._changed |= {tuple(n.split("/", 1)) for n in moves.values()}
+        parts = []
+        if moved:
+            parts.append(f"moved {moved}")
+        if dropped:
+            parts.append(f"removed {dropped}")
+        if not parts:
+            return {"message": "Nothing to change.", "dirty": prof.dirty}
+        return {"message": f"{', '.join(parts).capitalize()} old bindings. Check them on Bindings and press Save changes.",
+                "dirty": prof.dirty}
+
+    @exposed
     def apply_renames(self):
         rep, prof = self._report, self._need_profile()
         if not (rep and rep.renamed):

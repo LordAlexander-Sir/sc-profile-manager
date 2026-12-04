@@ -625,7 +625,34 @@ async function loadPatch(r) {
   if (r.report) $("#patch-report").textContent = r.report;
   else if (!$("#patch-report").textContent) $("#patch-report").textContent = "No report yet. Press Check now after a game update.";
   $("#patch-renames").disabled = !r.renamed;
+  loadStale();
 }
+async function loadStale() {
+  const r = await run(() => api.stale()); if (!r) return;
+  S.stale = r.items;
+  $("#stale-card").hidden = !r.items.length;
+  if (!r.items.length) return;
+  $("#stale-title").textContent = `${r.items.length} binding${r.items.length === 1 ? "" : "s"} in ${r.file.trim()} the game no longer uses`;
+  $("#stale-table").innerHTML = `<table class="tbl"><thead><tr><th>Your old binding</th><th>On</th><th>What to do</th></tr></thead><tbody>${r.items.map((it, i) => `
+    <tr><td class="two" title="${esc(it.key)}"><b>${esc(it.title)}</b><span>${esc(it.group)} · <span class="mono">${esc(it.key.split("/")[1])}</span></span></td>
+      <td class="mono small">${esc(it.inputs)}</td>
+      <td><select class="field" data-stale="${i}" style="max-width:440px">
+        ${it.suggest ? `<option value="move" selected>Move to "${esc(it.suggest_title)}" (${esc(it.suggest_group)})${it.suggest_has ? `, replacing ${esc(it.suggest_has)}` : ""}</option>` : ""}
+        <option value="keep" ${it.suggest ? "" : "selected"}>Leave it for now</option>
+        <option value="drop">Delete it</option>
+      </select>${it.suggest ? `<div class="small muted">Guess: ${esc(it.why)}</div>` : `<div class="small muted">No match found in the current game</div>`}</td></tr>`).join("")}</tbody></table>`;
+}
+$("#stale-apply").onclick = () => run(async () => {
+  const moves = {}, drop = [];
+  $$("[data-stale]").forEach((sel) => {
+    const it = S.stale[+sel.dataset.stale];
+    if (sel.value === "move") moves[it.key] = it.suggest;
+    else if (sel.value === "drop") drop.push(it.key);
+  });
+  const r = await api.fix_stale(moves, drop);
+  toast(r.message, "ok"); setDirty(!!r.dirty);
+  await loadBindings(); await loadStale();
+});
 async function startPatch(fn, auto = false) {
   $("#patch-report").textContent = "Reading default bindings from Data.p4k… (can take a minute)";
   try {
@@ -635,7 +662,9 @@ async function startPatch(fn, auto = false) {
     await loadPatch(r);
     if (r.changes || r.broken) {
       show("patch");
-      alertBox("Game update", "The game update changed default bindings. See Patch check." + (r.broken ? " Some of YOUR bindings point at actions that no longer exist." : ""));
+      alertBox(r.broken ? "Some of your bindings no longer work" : "Game update", r.broken
+        ? "The game has no action by that name any more, so these bindings do nothing. The Patch check page lists them with a suggested fix for each."
+        : "The game update changed default bindings. See Patch check.");
     }
     loadBindings();
   } catch (e) {
