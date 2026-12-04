@@ -94,7 +94,7 @@ function helpHtml(e) {
 // ------------------------------------------------------------------ state
 const S = {
   view: "bindings", app: null, rows: [], rowEls: new Map(), inputRows: new Map(), selKey: "",
-  query: "", pressedOnly: false, jump: true, unbound: false, ids: false, filterInput: "", cat: "", dev: "",
+  query: "", pressedOnly: false, jump: true, unbound: (() => { try { return localStorage.getItem("scpm.onlyChanged") !== "1"; } catch { return true; } })(), ids: false, filterInput: "", cat: "", dev: "",
   liveSeq: 0, active: new Set(), last: "", devices: [], testGuid: "", dirty: false,
 };
 
@@ -162,7 +162,14 @@ $("#bind-search").oninput = (e) => { S.query = e.target.value; clearTimeout(S.qt
 function chip(id, prop, after) {
   $(id).onclick = () => { S[prop] = !S[prop]; $(id).classList.toggle("on", S[prop]); after?.(); };
 }
-chip("#chip-unbound", "unbound", () => loadBindings());
+// "Only my changes" hides actions left on the game's defaults; off by default, remembered
+function setOnlyChanged(on) {
+  S.unbound = !on; $("#chip-unbound").classList.toggle("on", on);
+  try { localStorage.setItem("scpm.onlyChanged", on ? "1" : "0"); } catch { /* ignore */ }
+  loadBindings();
+}
+$("#chip-unbound").classList.toggle("on", !S.unbound);
+$("#chip-unbound").onclick = () => setOnlyChanged(S.unbound);
 chip("#chip-ids", "ids", () => loadBindings());
 chip("#chip-jump", "jump");
 chip("#chip-pressed", "pressedOnly", () => { if (!S.pressedOnly) S.filterInput = ""; else S.filterInput = S.last; loadBindings(); });
@@ -242,7 +249,7 @@ async function loadBindings() {
     ? `<table class="tbl"><thead><tr><th>Action</th>${head}</tr></thead><tbody>${body}</tbody></table>`
       + (!S.unbound && !S.query && r.have_defaults ? `<p class="small muted" style="margin:12px 16px">Only actions you have changed are listed. Actions left on the game's defaults are hidden: <button class="btn sm" id="show-all-inline">Show all actions</button></p>` : "")
     : `<div class="empty">Nothing here${S.dev ? ` is bound on ${esc(devLabel(S.dev))}` : ""}${S.query ? ` matches "${esc(S.query)}"` : ""}. Try All sections${S.dev ? " or All devices" : ""}.</div>`;
-  $("#show-all-inline")?.addEventListener("click", () => $("#chip-unbound").click());
+  $("#show-all-inline")?.addEventListener("click", () => setOnlyChanged(false));
   $$("tr.sect", wrap).forEach((tr) => (tr.onclick = () => setSect(tr.dataset.sect, !tr.classList.contains("shut"))));
   $("#collapse-all").textContent = COLLAPSED.size ? "Expand all" : "Collapse all";
   S.rowEls = new Map(); S.inputRows = new Map();

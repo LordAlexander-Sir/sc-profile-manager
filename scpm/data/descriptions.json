@@ -378,8 +378,8 @@
       "summary": "Filter the list by action name, description, action map or bound input (e.g. button5)."
     },
     "app.show_unbound": {
-      "title": "Show all actions",
-      "summary": "Also list actions you have not changed. Their game default inputs show in grey.",
+      "title": "Only my changes",
+      "summary": "Hide actions you have not changed. Off by default: every action is listed, with game defaults in grey.",
       "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
     },
     "app.swap_sticks": {
