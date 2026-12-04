@@ -169,6 +169,12 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .cat-list button.empty { opacity: .45; }
 .tbl tr.sect td { background: var(--panel-2); color: var(--accent-text); font-size: 12px; font-weight: 700;
   letter-spacing: .04em; text-transform: uppercase; padding-top: 10px; padding-bottom: 6px; cursor: default; position: sticky; top: 33px; z-index: 1; }
+.tbl tr.sect td { cursor: pointer; user-select: none; }
+.tbl tr.sect td:hover { color: var(--text); }
+.tbl tr.sect .chev { display: inline-block; width: 16px; text-align: center; line-height: 1; transform-origin: 50% 50%; transition: transform .15s; }
+.tbl tr.sect.shut .chev { transform: rotate(-90deg); }
+.tbl tr.sect .n { margin-left: 8px; color: var(--dim); font-weight: 600; }
+.tbl tr.hide { display: none; }
 .tbl th.devcol, .tbl td.devcol { background: rgba(63, 182, 255, .07); }
 .split > .card { display: flex; flex-direction: column; min-height: 0; }
 .detail { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }

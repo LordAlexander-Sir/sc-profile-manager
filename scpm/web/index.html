@@ -48,6 +48,7 @@
         <button class="chip on" id="chip-jump" data-help="app.jump">Jump to pressed</button>
         <button class="chip" id="chip-unbound" data-help="app.show_unbound">Show unbound</button>
         <button class="chip" id="chip-ids" data-help="app.game_ids">Game IDs</button>
+        <button class="chip" id="collapse-all" data-help="app.collapse_all">Collapse all</button>
         <span class="spacer"></span>
         <span class="muted small" id="live-info"></span>
       </div>
@@ -162,6 +163,7 @@
         <div class="card-head"><h2 id="stale-title">Bindings the game no longer uses</h2><span class="spacer"></span>
           <button class="btn primary sm" id="stale-apply" data-help="app.fix_stale">Apply</button></div>
         <p class="small muted" style="margin:0 16px 8px">These bindings are in your profile, but the current game has no action with that name, so they do nothing. Pick what to do with each, press Apply, then Save changes on Bindings.</p>
+        <div class="toolbar" id="stale-files" style="margin:0 16px 10px"></div>
         <div class="table-wrap" id="stale-table"></div>
       </div>
       <div class="card" style="flex-grow:1;min-height:0;display:flex;flex-direction:column"><pre class="report" id="patch-report"></pre></div>

@@ -92,6 +92,21 @@ def test_fallback_categories():
     assert fallback_category("weird_map") == "Other"
 
 
+def test_sections_ignore_the_games_coarse_ones():
+    from scpm.descriptions import HelpDB
+    from scpm.defaults import Snapshot
+    h = HelpDB()
+    acts = {"spaceship_movement/v_pitch": {"category": "@cat_flight", "map_label": "@m1"},
+            "spaceship_weapons/v_fire": {"category": "@cat_flight", "map_label": "@m2"},
+            "odd_map/a": {"category": "@cat_onfoot", "map_label": "@m3"},
+            "odder_map/b": {"category": "@cat_new", "map_label": "@m4"}}
+    h.set_game(Snapshot("1", "now", acts), {"cat_flight": "FLIGHT", "cat_onfoot": "ON FOOT", "cat_new": "Brand new"})
+    assert h.category("spaceship_movement") == "Flight"
+    assert h.category("spaceship_weapons") == "Weapons & combat"
+    assert h.category("odd_map") == "On foot"          # game's ON FOOT, the app's name
+    assert h.category("odder_map") == "Other"
+
+
 def test_reloads_when_the_file_changes_on_disk(api):
     import os
     api.load_profile("layout_test_exported.xml")
@@ -199,6 +214,10 @@ def test_stale_bindings_are_listed_and_fixed(api):
     items = api.stale()["items"]
     assert [i["key"] for i in items] == ["spaceship_weapons/v_old_action"]
     assert items[0]["inputs"] == "js2 button7" and items[0]["suggest"] == ""
+    profs = api.stale()["profiles"]
+    assert profs[0]["active"] and profs[0]["file"] == "actionmaps.xml"          # in-use file first
+    assert next(p for p in profs if p["file"] == "layout_test_exported.xml") == \
+        {"label": "layout_test_exported.xml", "file": "layout_test_exported.xml", "count": 1, "active": False, "open": True}
     api._report = defaults.PatchReport("1", "2", renamed={"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"})
     assert api.stale()["items"][0]["suggest"] == "spaceship_weapons/v_renamed_action"
     r = api.fix_stale({"spaceship_weapons/v_old_action": "spaceship_weapons/v_renamed_action"}, [])

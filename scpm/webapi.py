@@ -696,7 +696,10 @@ class Api:
                     "After the next patch you will see what changed here.")
             return {**self.patch_info.__wrapped__(self), "report": text, "changes": False}
         self._report = rep
-        return {**self.patch_info.__wrapped__(self), "changes": rep.has_changes, "broken": bool(rep.broken)}
+        counts = self._stale_counts()
+        return {**self.patch_info.__wrapped__(self), "changes": rep.has_changes, "broken": bool(rep.broken),
+                "active_broken": next((c["count"] for c in counts if c["active"]), 0),
+                "old_broken": [c for c in counts if not c["active"] and c["count"]]}
 
     @exposed
     def patch_check(self, force: bool = False):
@@ -735,7 +738,22 @@ class Api:
                           "suggest_title": h.action_title(*new.split("/", 1)) if new else "",
                           "suggest_group": h.map_title(new.split("/", 1)[0]) if new else "",
                           "suggest_has": ", ".join(f"{d} {v}" for d, v in nb.inputs.items() if v) if nb else ""})
-        return {"items": items, "ready": True, "file": prof.path.name}
+        return {"items": items, "ready": True, "file": prof.path.name, "active": prof.path == self._ch.actionmaps,
+                "profiles": self._stale_counts()}
+
+    def _stale_counts(self):
+        """How many dead bindings each profile file has, the active actionmaps.xml first."""
+        snap = self._snapshot
+        out = []
+        if not snap:
+            return out
+        for pr in ops.all_profiles(self._ch):
+            n = sum(1 for (am, ac), b in pr.bindings().items()
+                    if f"{am}/{ac}" not in snap.actions and any(v for v in b.inputs.values()))
+            label = next((l for l in self._profile_labels() if self._profile_path(l) == pr.path), pr.path.name)
+            out.append({"label": label, "file": pr.path.name, "count": n, "active": pr.path == self._ch.actionmaps,
+                        "open": pr.path == (self._prof.path if self._prof else None)})
+        return out
 
     @exposed
     def fix_stale(self, moves: dict, remove: list):

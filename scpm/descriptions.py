@@ -73,6 +73,17 @@ CATEGORIES = [
 ]
 
 
+def _norm(name: str) -> str:
+    return re.sub(r"[^a-z]", "", (name or "").lower())
+
+
+# The game's own top-level sections -> the app's sections
+GAME_CATEGORY = {"flight": "Ship systems", "spaceship": "Ship systems", "ship": "Ship systems",
+                 "onfoot": "On foot", "fps": "On foot", "vehicle": "Ground vehicles", "vehicles": "Ground vehicles",
+                 "groundvehicle": "Ground vehicles", "eva": "EVA", "turret": "Turrets", "turrets": "Turrets",
+                 "camera": "Camera", "mining": "Mining & salvage", "salvage": "Mining & salvage"}
+
+
 def fallback_category(amap: str) -> str:
     a = amap.lower()
     best, best_len = "Other", 0
@@ -145,13 +156,16 @@ class HelpDB:
         cur = self.maps_cur.get(amap, {})
         if cur.get("category"):
             return cur["category"]
+        # Always the app's own sections: the game's are too coarse (one FLIGHT section
+        # holds ~250 actions) and only some action maps have one. The game's section
+        # only helps place a map the app does not know.
+        mine = fallback_category(amap)
+        if mine != "Other":
+            return mine
         for k, d in self.defaults.items():
             if k.startswith(amap + "/"):
-                game = self.loc(d.get("category", ""))
-                if game and self.loc(d.get("map_label", "")) != game:
-                    return game
-                break
-        return fallback_category(amap)
+                return GAME_CATEGORY.get(_norm(self.loc(d.get("category", ""))), mine)
+        return mine
 
     def action_title(self, amap: str, action: str) -> str:
         d = self.defaults.get(f"{amap}/{action}", {})
