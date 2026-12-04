@@ -255,6 +255,7 @@
       "details": "Common on the left stick's twist or a thumb mini-stick. Very useful for landing: slide down without pointing the nose at the ground."
     },
     "v_afterburner": {
+      "title": "Boost",
       "summary": "Boost: extra thrust while held, using boost fuel.",
       "details": "Boost raises acceleration and rotation rates for a short time. It drains a separate boost reserve that refills when you let go."
     },

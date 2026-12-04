@@ -92,6 +92,23 @@ def test_fallback_categories():
     assert fallback_category("weird_map") == "Other"
 
 
+def test_reloads_when_the_file_changes_on_disk(api):
+    import os
+    api.load_profile("layout_test_exported.xml")
+    assert api.status()["file_reloaded"] == ""
+    path = api._prof.path
+    st = path.stat()
+    os.utime(path, (st.st_atime, st.st_mtime + 10))
+    assert api.status()["file_reloaded"] == "layout_test_exported.xml"
+    assert api.status()["file_reloaded"] == ""
+    key = api.bindings()["rows"][0]["key"]
+    api.set_binding(key, {"js1": "button9"})
+    os.utime(path, (st.st_atime, st.st_mtime + 20))
+    s = api.status()
+    assert s["file_changed"] and not s["file_reloaded"] and api._prof.dirty
+    assert api.status()["file_changed"] == ""                     # warned once
+
+
 def test_errors_come_back_as_messages(api):
     assert "error" in api.restore("nope")
     assert "error" in api.set_binding("a\x1fb", {"zz9": "x"})
