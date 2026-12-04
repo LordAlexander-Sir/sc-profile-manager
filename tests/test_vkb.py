@@ -188,3 +188,15 @@ def test_library_folder_ignores_double_spaces(tmp_path):
     lib.add(None, "VKBsim Gladiator NXT L THQ", data=vkb.cfg_encrypt(make_block(fill=2)))
     assert lib.devices() == ["VKBsim Gladiator NXT L THQ"]
     assert len(lib.entries("VKBsim Gladiator NXT L  THQ")) == 2
+
+
+def test_split_stick_block_without_ff_ff(monkeypatch):
+    # Nathan's L THQ (PID 0211, fw 2.20.C) starts its block with 8d df 11 ff
+    monkeypatch.setattr(vkbread.time, "sleep", lambda _s: None)
+    b = bytearray(make_block(fw=0x220C))
+    b[0], b[1] = 0x8D, 0xDF
+    b = bytes(b)
+    r = vkbread.read_settings(FakeStick(b))
+    assert r.block == b and r.firmware == "2.20.C"
+    info, back = vkb.inspect_cfg(r.to_cfg())
+    assert info.ok and back[:4] == b[:4] and back[8:] == b[8:]

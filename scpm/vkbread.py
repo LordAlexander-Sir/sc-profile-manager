@@ -121,8 +121,9 @@ class StickRead:
 
 
 def _valid(block: bytes) -> bool:
-    return (len(block) >= 16 and block[:2] == b"\xff\xff"
-            and vkb.crc32_stm32(block[8:]) == struct.unpack_from("<I", block, 4)[0])
+    # Bytes 0-1 are not always FF FF: the split L THQ (PID 0211) starts with
+    # other values. The stick's own CRC-32 over bytes 8-4095 is the real check.
+    return len(block) >= 16 and vkb.crc32_stm32(block[8:]) == struct.unpack_from("<I", block, 4)[0]
 
 
 def read_settings(t: Transport, log: list | None = None) -> StickRead:
@@ -139,9 +140,7 @@ def read_settings(t: Transport, log: list | None = None) -> StickRead:
     for cand in (block, cipher):               # some devices might not encrypt the block
         if _valid(cand):
             return StickRead(cand, vkb.firmware_text(struct.unpack_from("<H", cand, 8)[0]), cand[2])
-    if block[:2] == b"\xff\xff":
-        raise ReadError("the settings read failed their checksum; nothing was saved")
-    raise ReadError("the data read does not look like VKB settings; nothing was saved")
+    raise ReadError("the settings read failed their checksum; nothing was saved")
 
 
 # --------------------------------------------------------------- Windows

@@ -168,7 +168,7 @@ def inspect_cfg(data: bytes) -> tuple[CfgInfo, bytes | None]:
         info.problem = "File is too small to be a VKBDevCfg profile."
         return info, None
     block, ok = cfg_decrypt(data)
-    if not ok or block[0] != 0xFF or block[1] != 0xFF:
+    if not ok:            # the file CRC covers the whole block; bytes 0-1 vary by device
         info.kind = "not a VKB profile"
         info.problem = ("The file's checksum does not match: it is damaged or not a profile saved "
                         "by VKBDevCfg. Save it again from VKBDevCfg.")
