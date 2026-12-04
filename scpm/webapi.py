@@ -20,7 +20,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import __version__, backup, defaults, devices, gametext, hidinfo, live, ops, vkb, vkbread
+from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, ops, vkb, vkbread
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
@@ -165,6 +165,8 @@ class Api:
         self._prof_label = ""
         self._changed: set[tuple[str, str]] = set()
         self._snapshot = None
+        self._attrs: tuple[str, dict] = ("", {})
+        self._groups = grouping.load_groups()
         self._report = None
         self._text_tried: set[str] = set()
         self._devs: list = []
@@ -281,6 +283,45 @@ class Api:
             except Exception as e:  # noqa: BLE001
                 raise UserError(f"Could not read {label}: {e}") from e
 
+    def _action_attrs(self) -> dict[str, dict]:
+        """Axis/button details from the saved defaultProfile.xml of the current snapshot."""
+        snap = self._snapshot
+        if not snap:
+            return {}
+        if self._attrs[0] != snap.build:
+            p = defaults.snap_dir(self._settings.defaults_dir, self._ch) / f"{snap.build}_defaultProfile.xml"
+            self._attrs = (snap.build, grouping.load_attrs(p))
+        return self._attrs[1]
+
+    def _setting_info(self, rows: list[dict], st: dict):
+        """Fill in each setting's "info": the app's own summary, else the game's description."""
+        h = self._help
+        for s in st["subs"]:
+            self._setting_info(rows, s)
+        info = ""
+        for i in st["rows"]:
+            amap, act = rows[i]["id"].split("/", 1)
+            cur = h._cur_action(amap, act).get("summary")
+            if cur:
+                info = cur
+                break
+        if not info:
+            info = next((rows[i]["desc"] for i in st["rows"] if rows[i].get("desc")), "")
+        st["info"] = info
+
+    def _tree(self, rows: list[dict], layout: str) -> list[dict]:
+        tree = grouping.build(rows, layout, self._groups, category_order)
+        for sec in tree:
+            for g in sec["groups"]:
+                if g.get("game") and not g["info"]:
+                    first = next((st["rows"][0] for st in g["settings"] if st["rows"]), None)
+                    amap = rows[first]["id"].split("/")[0] if first is not None else ""
+                    cur = self._help.maps_cur.get(amap, {}).get("summary", "")
+                    g["info"] = cur or "Everything in the game's \"" + g["name"] + "\" list."
+                for st in g["settings"]:
+                    self._setting_info(rows, st)
+        return tree
+
     def _device_names(self) -> dict[str, str]:
         if not self._prof:
             return {}
@@ -383,10 +424,12 @@ class Api:
 
     @exposed
     def bindings(self, query: str = "", show_unbound: bool = False, ids: bool = False, only_input: str = "",
-                 category: str = "", device: str = ""):
+                 category: str = "", device: str = "", layout: str = ""):
         """Rows for the Bindings table. `category` limits rows to one section (the counts in
         `categories` ignore it, so the side list shows where search hits are); `device` keeps
-        only actions bound on that device (kb1, mo1, js1 ...)."""
+        only actions bound on that device (kb1, mo1, js1 ...). With `layout` ("grouped" or
+        "game") the answer also has `tree`: the rows folded into groups and settings
+        (see grouping.py), and the section counts count settings instead of actions."""
         prof = self._prof
         if not prof:
             return {"columns": [], "rows": [], "total": 0, "devices": {}, "file": "", "categories": [],
@@ -396,9 +439,10 @@ class Api:
         cols = ["kb1", "mo1"] + [f"js{i}" for i in slots] + ["gp1"]
         binds = prof.bindings()
         keys = set(binds)
-        if (show_unbound or query.strip()) and self._snapshot:   # a search also finds actions you have not bound
-            keys |= {tuple(k.split("/", 1)) for k in self._snapshot.actions}
         q = query.strip().lower()
+        if (show_unbound or query.strip()) and self._snapshot:   # a search also finds actions you have not bound
+            keys |= {tuple(k.split("/", 1)) for k, e in self._snapshot.actions.items()
+                     if e.get("label") or ids or q}   # no label: the game hides it from its own menu
         h = self._help
         cats: dict[str, str] = {}
         def cat(amap):
@@ -408,9 +452,12 @@ class Api:
         if ids:
             order = lambda k: (category_order(cat(k[0])), k)
         else:
-            order = lambda k: (category_order(cat(k[0])), h.map_title(k[0]).lower(), h.action_title(*k).lower())
-        rows, counts = [], {}
+            pos = {k: i for i, k in enumerate(self._snapshot.actions)} if (layout and self._snapshot) else {}
+            order = lambda k: (category_order(cat(k[0])), h.map_title(k[0]).lower(),   # noqa: E731
+                               pos.get("/".join(k), 1 << 30), h.action_title(*k).lower())
+        rows, counts, every = [], {}, []
         snap_acts = self._snapshot.actions if self._snapshot else {}
+        attrs = self._action_attrs() if layout else {}
         dflt_col = {"kb1": "kb", "mo1": "mo", "js1": "js", "gp1": "gp"}   # the game's defaults apply to the first device
         for key in sorted(keys, key=order):
             b = binds.get(key)
@@ -438,13 +485,27 @@ class Api:
                 continue
             c = cat(key[0])
             counts[c] = counts.get(c, 0) + 1
+            row = {"key": SEP.join(key), "group": group, "category": c, "action": title,
+                   "id": "/".join(key), "cells": cells, "defaults": dflt, "inputs": inputs,
+                   "changed": key in self._changed, "custom": b is not None}
+            if layout:
+                label = h.action_title(*key)
+                row["kind"] = grouping.kind(key[1], label, d or {}, attrs.get("/".join(key), {}))
+                desc = h.loc((d or {}).get("desc", ""))
+                row["desc"] = "" if len(desc) < 12 or desc.strip(" .").lower() == label.strip(" .").lower() else desc
+                if row["kind"] == "mouse" and "mouse" not in title.lower():
+                    row["action"] = title + " (mouse)"
+                every.append(row)
             if category and c != category:
                 continue
-            rows.append({"key": SEP.join(key), "group": group, "category": c, "action": title,
-                         "id": "/".join(key), "cells": cells, "defaults": dflt, "inputs": inputs,
-                         "changed": key in self._changed, "custom": b is not None})
+            rows.append(row)
         all_cats = sorted({cat(k[0]) for k in keys}, key=category_order)
-        return {"columns": cols, "rows": rows, "total": len(binds), "devices": self._device_names(),
+        tree = None
+        if layout:
+            tree = self._tree(rows, layout)
+            counts = {sec["name"]: sum(len(g["settings"]) for g in sec["groups"])
+                      for sec in grouping.build(every, layout, self._groups)}
+        return {"columns": cols, "rows": rows, "tree": tree, "layout": layout, "total": len(binds), "devices": self._device_names(),
                 "file": prof.path.name, "dirty": prof.dirty, "game_names": bool(h.text),
                 "game_text": h.game_text_status, "have_defaults": bool(snap_acts),
                 "categories": [{"name": n, "count": counts.get(n, 0)} for n in all_cats]}

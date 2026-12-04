@@ -387,6 +387,10 @@
       "summary": "Move everything bound on one js slot to another and the other way round, for when bindings landed on the wrong stick.",
       "details": "Each slot keeps the device the game recorded for it; only the bindings and their axis tuning move. You see the full list first, and the file is backed up before saving. Close the game first."
     },
+    "app.layout": {
+      "title": "Grouped or game order",
+      "summary": "Grouped sorts every control by what it does (Turning, Moving, Speed ...), with related versions folded into one row. Game order shows the game's own lists. Both keep the game's exact names."
+    },
     "app.collapse_all": {
       "title": "Collapse or expand all groups",
       "summary": "Fold every group header shut, or open them all again. Click a single blue group header to fold just that one.",

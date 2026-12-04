@@ -96,6 +96,7 @@ const S = {
   view: "bindings", app: null, rows: [], rowEls: new Map(), inputRows: new Map(), selKey: "",
   query: "", pressedOnly: false, jump: true, unbound: (() => { try { return localStorage.getItem("scpm.onlyChanged") !== "1"; } catch { return true; } })(), ids: false, filterInput: "", cat: "", dev: "",
   liveSeq: 0, active: new Set(), last: "", devices: [], testGuid: "", dirty: false,
+  layout: (() => { try { return localStorage.getItem("scpm.layout") || "grouped"; } catch { return "grouped"; } })(),
 };
 
 // ------------------------------------------------------------------ navigation
@@ -202,21 +203,171 @@ function saveCollapsed() { try { localStorage.setItem("scpm.collapsed", JSON.str
 function setSect(group, shut) {
   if (shut) COLLAPSED.add(group); else COLLAPSED.delete(group);
   saveCollapsed();
-  $$(`#bind-table tr.sect`).forEach((tr) => { if (tr.dataset.sect === group) tr.classList.toggle("shut", shut); });
+  $$(`#bind-table tr.sect, #bind-table .grp`).forEach((tr) => { if (tr.dataset.sect === group) tr.classList.toggle("shut", shut); });
   $$(`#bind-table tr[data-g]`).forEach((tr) => { if (tr.dataset.g === group) tr.classList.toggle("hide", shut); });
   $("#collapse-all").textContent = COLLAPSED.size ? "Expand all" : "Collapse all";
 }
 $("#collapse-all").onclick = () => {
-  const groups = [...new Set(S.rows.map((r) => r.group))];
+  const tree = $$("#bind-table .grp").map((g) => g.dataset.sect);
+  const groups = tree.length ? tree : [...new Set(S.rows.map((r) => r.group))];
   const shut = !COLLAPSED.size;
   if (!shut) COLLAPSED.clear(); else groups.forEach((g) => COLLAPSED.add(g));
   saveCollapsed(); loadBindings();
 };
+// ------------------------------------------------------------------ grouped list (sections > groups > settings > versions)
+// How to use each kind of version; the server tells the kind (scpm/grouping.py)
+const KIND_TAG = { stk: "axis", sld: "axis", rel: "axis", inv: "axis", mouse: "mouse" };
+const VERB = { pitch: ["tip the nose up or down", "turns", "turning"], yaw: ["swing the nose left or right", "turns", "turning"],
+  roll: ["roll the ship", "rolls", "rolling"], "strafe up / down": ["slide the ship up or down", "slides", "pushing"],
+  "strafe left / right": ["slide the ship left or right", "slides", "pushing"], throttle: ["push the ship forward or back", "pushes", "pushing"] };
+function howText(kind, setting) {
+  const n = esc(setting.toLowerCase()), v = VERB[setting.toLowerCase()];
+  switch (kind) {
+    case "stk": return v ? `<b>For a stick axis.</b> Tilt the stick to ${v[0]}. The further you tilt it, the faster it ${v[1]}. Let go and it stops ${v[2]}.`
+      : `<b>For a stick axis.</b> Move the stick or axis to control ${n}. The further you move it, the stronger it acts. Let it go back to centre and it stops.`;
+    case "sld": return `<b>For a slider or throttle lever.</b> Where you leave the slider sets the ${n}. All the way down is the lowest, and all the way up is full.`;
+    case "rel": return `<b>For a twist or wheel.</b> Turning it nudges the ${n} up or down from where it is now. When you stop turning, it stays put.`;
+    case "mouse": return "<b>For the mouse.</b> Moving the mouse controls this. You only need it if you fly with a mouse.";
+    case "inv": return "<b>For an axis, reversed.</b> The same as the normal version but backwards, so pushing forward acts like pulling back. Use it instead of the normal one if your axis feels upside-down.";
+    case "hold": return "<b>For a button.</b> Hold the button and it keeps working until you let go.";
+    case "tap": return "<b>For a button.</b> Each press moves it one step.";
+    case "long": return "<b>For a button, long press.</b> Press and hold for about a second. This lets one button do two jobs: a quick press does one thing and a long press does another.";
+    case "short": return "<b>For a button, quick press.</b> A quick press and release. It often shares a button with a long-press version.";
+    case "dbl": return "<b>For a button, double press.</b> Press it twice quickly.";
+    case "tog": return "<b>For a button.</b> Press once to turn it on, and press again to turn it off.";
+    case "on": return "<b>For a button or switch.</b> Always turns it on, never off. Handy for a flip switch: put this on one position and the \"off\" version on the other.";
+    case "off": return "<b>For a button or switch.</b> Always turns it off, never on. Pair it with the \"on\" version on a flip switch.";
+    default: return "<b>For a button.</b> Press it once to do this.";
+  }
+}
+// short device names on the chips, one colour per stick
+function chipDev(c) {
+  if (c === "kb1") return "Key";
+  if (c === "mo1") return "Mouse";
+  if (c === "gp1") return "Pad";
+  const d = (S.devices || []).find((x) => "js" + x.slot === c);
+  return d?.role || c;            // the stick's role (Devices page) or its slot; colour matches the card above
+}
+const devClass = (c) => (c.startsWith("js") ? "d" + Math.min(+c.slice(2) || 1, 6) : "dk");
+function rowChips(row, cols) {
+  const out = [];
+  cols.forEach((c) => {
+    const v = row.cells[c], dv = (row.defaults || {})[c];
+    if (v && v !== "(unbound)") out.push({ c, v, mine: true });
+    else if (!v && dv && c !== "gp1") out.push({ c, v: dv, mine: false });   // gamepad defaults only add noise
+  });
+  return out;
+}
+const chipHtml = (x) => `<span class="bchip inp ${devClass(x.c)} ${x.mine ? "" : "dflt"}" data-in="${x.mine ? esc(x.c + "_" + x.v) : ""}"
+  title="${esc(x.mine ? "Your binding" : "Game default (you have not changed it)")} · ${esc(x.c)}">${esc(chipDev(x.c))} · ${esc(x.v)}</span>`;
+function chipsHtml(list, max = 0) {
+  if (!list.length) return `<span class="nb">Not bound</span>`;
+  const shown = max ? list.slice(0, max) : list;
+  return shown.map(chipHtml).join("") + (max && list.length > max ? `<span class="nb">+${list.length - max} more</span>` : "");
+}
+const ibtn = (id, label) => `<button class="ib" data-info="${id}" aria-expanded="false" aria-label="What is ${esc(label)}?">i</button>`;
+const OPEN = new Set((() => { try { return JSON.parse(localStorage.getItem("scpm.open") || "[]"); } catch { return []; } })());
+function saveOpen() { try { localStorage.setItem("scpm.open", JSON.stringify([...OPEN].slice(-300))); } catch { /* ignore */ } }
+function drawTree(r, wrap) {
+  const rows = r.rows, cols = r.columns;
+  const searching = !!(S.query || (S.pressedOnly && S.filterInput) || S.dev);
+  let uid = 0;
+  const allRows = (st) => st.rows.concat(...st.subs.map(allRows));
+  const varRow = (i, setting) => {
+    const row = rows[i], id = "v" + (uid++);
+    return `<div class="vr ${row.changed ? "changed" : ""}" data-i="${i}">
+      <span class="vn"><span title="${esc(row.id)}">${esc(row.action)}</span><span class="tag">${KIND_TAG[row.kind] || "button"}</span>${ibtn(id, row.action)}</span>
+      <span class="chips">${chipsHtml(rowChips(row, cols))}</span></div>
+      <div class="info" id="${id}" hidden><p>${howText(row.kind, setting)}</p>${row.desc ? `<p class="gs">The game says: ${esc(row.desc)}</p>` : ""}</div>`;
+  };
+  const setting = (st, path, sub) => {
+    const id = "s" + (uid++), all = allRows(st), key = path + "/" + st.name;
+    if (st.rows.length === 1 && !st.subs.length) {       // one version: a plain row, no drop-down
+      const i = st.rows[0], row = rows[i];
+      return `<div class="st one ${sub ? "sub" : ""}"><div class="sh vr ${row.changed ? "changed" : ""}" data-i="${i}"><span class="chev"></span>
+        <span class="sn"><span title="${esc(row.id)}">${esc(st.name)}</span><span class="tag">${KIND_TAG[row.kind] || "button"}</span>${ibtn(id, st.name)}</span>
+        <span class="chips">${chipsHtml(rowChips(row, cols))}</span></div>
+        <div class="info" id="${id}" hidden>${st.info ? `<p>${esc(st.info)}</p>` : ""}<p>${howText(row.kind, st.name)}</p>${row.desc && row.desc !== st.info ? `<p class="gs">The game says: ${esc(row.desc)}</p>` : ""}</div></div>`;
+    }
+    const mine = all.flatMap((i) => rowChips(rows[i], cols).filter((x) => x.mine));
+    const summary = mine.length ? mine : all.flatMap((i) => rowChips(rows[i], cols));
+    const open = searching || OPEN.has(key);
+    const nSub = st.subs.length;
+    return `<div class="st ${open ? "open" : ""} ${sub ? "sub" : ""}" data-key="${esc(key)}">
+      <div class="sh"><span class="chev" aria-hidden="true">▸</span>
+        <span class="sn"><span>${esc(st.name)}</span>${ibtn(id, st.name)}<span class="n">${nSub ? `${nSub} group${nSub > 1 ? "s" : ""} · ` : ""}${all.length} version${all.length > 1 ? "s" : ""}</span></span>
+        <span class="chips">${chipsHtml(summary, 3)}</span></div>
+      <div class="info" id="${id}" hidden><p>${st.info ? esc(st.info) : `The game gives no description for this one yet. Open it to see the ${all.length} ways to control it.`}</p></div>
+      <div class="sv">${st.rows.map((i) => varRow(i, st.name)).join("")}${st.subs.map((x) => setting(x, key, true)).join("")}</div></div>`;
+  };
+  const body = r.tree.map((sec) => {
+    let h = S.cat ? "" : `<div class="tsec">${esc(sec.name)}</div>`;
+    h += sec.groups.map((g) => {
+      const gk = sec.name + "/" + g.name, shut = !searching && COLLAPSED.has(gk), id = "g" + (uid++);
+      const n = g.settings.length;
+      return `<div class="grp ${shut ? "shut" : ""}" data-sect="${esc(gk)}">
+        <div class="gh"><span class="chev" aria-hidden="true">▾</span><span class="gn">${esc(g.name)}</span>${ibtn(id, g.name)}<span class="n">${n} setting${n > 1 ? "s" : ""}</span></div>
+        <div class="info ginfo" id="${id}" hidden><p>${esc(g.info)}</p></div>
+        <div class="gb">${g.settings.map((st) => setting(st, gk)).join("")}</div></div>`;
+    }).join("");
+    return h;
+  }).join("");
+  wrap.innerHTML = rows.length
+    ? `<div class="tree">${body}</div>`
+      + (!S.unbound && !S.query && r.have_defaults ? `<p class="small muted" style="margin:12px 16px">Only actions you have changed are listed. Actions left on the game's defaults are hidden: <button class="btn sm" id="show-all-inline">Show all actions</button></p>` : "")
+    : `<div class="empty">Nothing here${S.dev ? ` is bound on ${esc(devLabel(S.dev))}` : ""}${S.query ? ` matches "${esc(S.query)}"` : ""}. Try All sections${S.dev ? " or All devices" : ""}.</div>`;
+  $("#show-all-inline")?.addEventListener("click", () => setOnlyChanged(false));
+  $("#collapse-all").textContent = COLLAPSED.size ? "Expand all" : "Collapse all";
+  $$(".layout-seg button").forEach((b) => b.classList.toggle("on", b.dataset.layout === (S.ids ? "game" : S.layout)));
+  S.rowEls = new Map(); S.inputRows = new Map();
+  $$(".vr[data-i]", wrap).forEach((el) => {
+    const row = rows[+el.dataset.i];
+    S.rowEls.set(row.key, el);
+    row.inputs.forEach((inp) => { if (!S.inputRows.has(inp)) S.inputRows.set(inp, []); S.inputRows.get(inp).push(el); });
+  });
+}
+// one click handler for the whole list
+$("#bind-table").addEventListener("click", (e) => {
+  const ib = e.target.closest(".ib");
+  if (ib) {
+    e.stopPropagation();
+    const box = document.getElementById(ib.dataset.info);
+    if (box) { box.hidden = !box.hidden; ib.setAttribute("aria-expanded", String(!box.hidden)); }
+    return;
+  }
+  const gh = e.target.closest(".gh");
+  if (gh) { const g = gh.parentElement; setSect(g.dataset.sect, !g.classList.contains("shut")); return; }
+  const vr = e.target.closest(".vr[data-i]");
+  if (vr) { selectRow(S.rows[+vr.dataset.i].key); return; }
+  const sh = e.target.closest(".sh");
+  if (sh) {
+    const st = sh.parentElement, open = !st.classList.contains("open");
+    st.classList.toggle("open", open);
+    if (open) OPEN.add(st.dataset.key); else OPEN.delete(st.dataset.key);
+    saveOpen();
+  }
+});
+$("#bind-table").addEventListener("dblclick", (e) => {
+  const vr = e.target.closest(".vr[data-i]");
+  if (vr) editBinding(S.rows[+vr.dataset.i].key);
+});
+// show a row that sits in a closed setting or group
+function reveal(el) {
+  for (let p = el.parentElement; p && p.id !== "bind-table"; p = p.parentElement) {
+    if (p.classList.contains("st") && !p.classList.contains("open") && !p.classList.contains("one")) p.classList.add("open");
+    if (p.classList.contains("grp") && p.classList.contains("shut")) setSect(p.dataset.sect, false);
+  }
+}
+$$(".layout-seg button").forEach((b) => (b.onclick = () => {
+  S.layout = b.dataset.layout; if (S.ids) { S.ids = false; $("#chip-ids").classList.remove("on"); }
+  try { localStorage.setItem("scpm.layout", S.layout); } catch { /* ignore */ }
+  loadBindings();
+}));
 async function loadBindings() {
-  let r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", S.cat, S.dev));
+  let r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", S.cat, S.dev, S.ids ? "game" : S.layout));
   if (!r) return;
   if (S.cat && !r.categories.some((c) => c.name === S.cat)) {   // section gone (other profile)
-    S.cat = ""; r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", "", S.dev));
+    S.cat = ""; r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", "", S.dev, S.ids ? "game" : S.layout));
     if (!r) return;
   }
   S.rows = r.rows;
@@ -225,6 +376,7 @@ async function loadBindings() {
   drawCats(r.categories || []);
   S.cols = r.columns; drawDevFilter(r.columns);
   if (!r.columns.length) { wrap.innerHTML = `<div class="empty">${esc(r.empty)}</div>`; $("#bind-count").textContent = ""; renderDetail(); return; }
+  if (r.tree) { drawTree(r, wrap); finishBindings(r); return; }
   const head = r.columns.map((c) => `<th class="${c === S.dev ? "devcol" : ""}" title="${esc(r.devices[c] || "")}">${esc(DEV_NAMES[c] || c)}</th>`).join("");
   const span = r.columns.length + 1;
   let lastCat = "", lastSect = "";
@@ -260,6 +412,9 @@ async function loadBindings() {
     tr.onclick = () => selectRow(row.key);
     tr.ondblclick = () => editBinding(row.key);
   });
+  finishBindings(r);
+}
+function finishBindings(r) {
   const devs = Object.entries(r.devices).map(([k, v]) => `${k} = ${v}`).join(", ");
   $("#bind-count").textContent = `${r.rows.length} of ${r.total} actions · ${r.file}` + (S.pressedOnly && S.filterInput ? ` · only ${S.filterInput.replace("_", " ")}` : "");
   $("#bind-count").title = devs;
@@ -275,7 +430,7 @@ async function loadBindings() {
 async function selectRow(key, scroll = false) {
   S.selKey = key;
   S.rowEls.forEach((tr, k) => tr.classList.toggle("sel", k === key));
-  if (scroll) S.rowEls.get(key)?.scrollIntoView({ block: "nearest" });
+  if (scroll && S.rowEls.get(key)) { reveal(S.rowEls.get(key)); S.rowEls.get(key).scrollIntoView({ block: "nearest" }); }
   const e = await run(() => api.action_info(key));
   renderDetail(e);
 }
@@ -387,7 +542,7 @@ function drawDeviceCards() {
   $("#bind-devices").innerHTML = S.devices.filter((d) => d.slot).map((d) => {
     const slot = "js" + d.slot, lit = slot === lastSlot && [...S.active].some((a) => a.startsWith(slot + "_"));
     const sub = lit ? `${S.last.slice(S.last.indexOf("_") + 1)} pressed` : (d.role || d.layout);
-    return `<div class="dev-card ${lit ? "lit" : ""}"><span class="slot">${slot}</span><div class="t"><b title="${esc(d.display)}">${esc(shortName(d.display))}</b><span>${esc(sub)}</span></div></div>`;
+    return `<div class="dev-card ${lit ? "lit" : ""}"><span class="slot ${devClass(slot)}">${slot}</span><div class="t"><b title="${esc(d.display)}">${esc(shortName(d.display))}</b><span>${esc(sub)}</span></div></div>`;
   }).join("") || `<div class="muted small">${esc(S.liveError || "No controllers found.")}</div>`;
 }
 
@@ -416,6 +571,7 @@ async function pollLive() {
       else if (S.jump && S.view === "bindings") {
         const tr = S.inputRows.get(r.last)?.[0];
         if (tr && tr.classList.contains("hide")) setSect(tr.dataset.g, false);
+        if (tr && tr.classList.contains("vr")) reveal(tr);
         if (tr) tr.scrollIntoView({ block: "nearest" });
         else if (n && r.new.length && (S.cat || S.dev)) {   // bound, but in another section: show all
           S.cat = ""; if (S.dev && !r.last.startsWith(S.dev + "_")) S.dev = "";

@@ -1,0 +1,2688 @@
+{
+ "_about": "Bindings page groups: sections > groups > settings (> sub-settings) > game actions (actionmap/action). Built from SC 4.10 (2026-12-04). Actions not listed here appear under their game group at the end of their section.",
+ "sections": [
+  {
+   "name": "Flight",
+   "groups": [
+    {
+     "name": "Turning",
+     "info": "Pointing the ship: tilting the nose, turning it and rolling it. These are usually on your right stick's axes.",
+     "items": [
+      {
+       "name": "Pitch",
+       "keys": [
+        "spaceship_movement/v_pitch_up",
+        "spaceship_movement/v_pitch_down",
+        "spaceship_movement/v_pitch",
+        "spaceship_movement/v_pitch_mouse"
+       ]
+      },
+      {
+       "name": "Yaw",
+       "keys": [
+        "spaceship_movement/v_yaw_left",
+        "spaceship_movement/v_yaw_right",
+        "spaceship_movement/v_yaw",
+        "spaceship_movement/v_yaw_mouse"
+       ]
+      },
+      {
+       "name": "Roll",
+       "keys": [
+        "spaceship_movement/v_roll_left",
+        "spaceship_movement/v_roll_right",
+        "spaceship_movement/v_roll",
+        "spaceship_movement/v_roll_mouse"
+       ]
+      },
+      {
+       "name": "Swap Yaw / Roll (Toggle)",
+       "keys": [
+        "spaceship_movement/v_toggle_yaw_roll_swap"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Moving",
+     "info": "Pushing the ship in a direction without turning it: forward and back (throttle), up and down, left and right. These are usually on your left stick or throttle.",
+     "items": [
+      {
+       "name": "Throttle",
+       "keys": [
+        "spaceship_movement/v_strafe_forward",
+        "spaceship_movement/v_strafe_back",
+        "spaceship_movement/v_strafe_longitudinal",
+        "spaceship_movement/v_strafe_longitudinal_invert"
+       ],
+       "subs": [
+        {
+         "name": "Trim",
+         "keys": [
+          "spaceship_movement/v_strafe_trim_set_long",
+          "spaceship_movement/v_strafe_trim_set_short",
+          "spaceship_movement/v_strafe_trim_set_100_long",
+          "spaceship_movement/v_strafe_trim_set_100_short",
+          "spaceship_movement/v_strafe_trim_set_50_long",
+          "spaceship_movement/v_strafe_trim_set_50_short",
+          "spaceship_movement/v_strafe_trim_reset_long",
+          "spaceship_movement/v_strafe_trim_reset_short"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Strafe up / down",
+       "keys": [
+        "spaceship_movement/v_strafe_up",
+        "spaceship_movement/v_strafe_down",
+        "spaceship_movement/v_strafe_vertical"
+       ]
+      },
+      {
+       "name": "Strafe left / right",
+       "keys": [
+        "spaceship_movement/v_strafe_left",
+        "spaceship_movement/v_strafe_right",
+        "spaceship_movement/v_strafe_lateral"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Speed",
+     "info": "How fast the ship goes and how hard it speeds up or slows down: limiters, boost, brakes and cruise.",
+     "items": [
+      {
+       "name": "Speed Limiter",
+       "keys": [
+        "spaceship_movement/v_ifcs_speed_limiter_up",
+        "spaceship_movement/v_ifcs_speed_limiter_down",
+        "spaceship_movement/v_ifcs_speed_limiter_increment",
+        "spaceship_movement/v_ifcs_speed_limiter_decrement",
+        "spaceship_movement/v_ifcs_speed_limiter_rel",
+        "spaceship_movement/v_ifcs_speed_limiter_abs",
+        "spaceship_movement/v_ifcs_speed_limiter_toggle",
+        "spaceship_movement/v_ifcs_speed_limiter_on",
+        "spaceship_movement/v_ifcs_speed_limiter_off"
+       ]
+      },
+      {
+       "name": "Acceleration Limiter",
+       "keys": [
+        "spaceship_movement/v_accel_range_up",
+        "spaceship_movement/v_accel_range_down",
+        "spaceship_movement/v_accel_range_increment",
+        "spaceship_movement/v_accel_range_decrement",
+        "spaceship_movement/v_accel_range_rel",
+        "spaceship_movement/v_accel_range_abs"
+       ]
+      },
+      {
+       "name": "Boost",
+       "keys": [
+        "spaceship_movement/v_afterburner"
+       ]
+      },
+      {
+       "name": "Spacebrake",
+       "keys": [
+        "spaceship_movement/v_space_brake"
+       ]
+      },
+      {
+       "name": "Cruise Mode",
+       "keys": [
+        "spaceship_movement/v_ifcs_throttle_swap_mode",
+        "spaceship_movement/v_ifcs_throttle_set_sticky",
+        "spaceship_movement/v_ifcs_throttle_set_normal"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Flight assists",
+     "info": "Helpers that change how the ship flies for you: decoupled mode, the flight computer (IFCS), G-force safety, E.S.P. aim help and precision mode.",
+     "items": [
+      {
+       "name": "Decoupled mode",
+       "keys": [
+        "spaceship_movement/v_ifcs_vector_decoupling_toggle",
+        "spaceship_movement/v_ifcs_vector_decoupling_on",
+        "spaceship_movement/v_ifcs_vector_decoupling_off"
+       ]
+      },
+      {
+       "name": "IFCS",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Gravity Compensation",
+         "keys": [
+          "spaceship_movement/v_ifcs_gravity_compensation_toggle",
+          "spaceship_movement/v_ifcs_gravity_compensation_on",
+          "spaceship_movement/v_ifcs_gravity_compensation_off"
+         ]
+        },
+        {
+         "name": "Wind Compensation",
+         "keys": [
+          "spaceship_movement/v_ifcs_wind_compensation_toggle",
+          "spaceship_movement/v_ifcs_wind_compensation_on",
+          "spaceship_movement/v_ifcs_wind_compensation_off"
+         ]
+        },
+        {
+         "name": "Proximity Assist",
+         "keys": [
+          "spaceship_movement/v_ifcs_proximity_assist_toggle",
+          "spaceship_movement/v_ifcs_proximity_assist_on",
+          "spaceship_movement/v_ifcs_proximity_assist_off"
+         ]
+        },
+        {
+         "name": "Stability",
+         "keys": [
+          "spaceship_movement/v_ifcs_stability_toggle",
+          "spaceship_movement/v_ifcs_stability_on",
+          "spaceship_movement/v_ifcs_stability_off"
+         ]
+        },
+        {
+         "name": "Core",
+         "keys": [
+          "spaceship_movement/v_ifcs_core_toggle",
+          "spaceship_movement/v_ifcs_core_on",
+          "spaceship_movement/v_ifcs_core_off"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "IFCS Command Behaviour",
+       "keys": [
+        "spaceship_movement/v_ifcs_command_toggle",
+        "spaceship_movement/v_ifcs_command_on",
+        "spaceship_movement/v_ifcs_command_off"
+       ]
+      },
+      {
+       "name": "G-Force safety",
+       "keys": [
+        "spaceship_movement/v_ifcs_gsafe_on",
+        "spaceship_movement/v_ifcs_gsafe_off",
+        "spaceship_movement/v_ifcs_toggle_gforce_safety"
+       ]
+      },
+      {
+       "name": "E.S.P.",
+       "keys": [
+        "spaceship_movement/v_ifcs_toggle_esp",
+        "spaceship_movement/v_ifcs_esp_hold"
+       ]
+      },
+      {
+       "name": "Automatic Precision Mode",
+       "keys": [
+        "spaceship_movement/v_auto_precision_mode_toggle",
+        "spaceship_movement/v_auto_precision_mode_on",
+        "spaceship_movement/v_auto_precision_mode_off"
+       ]
+      },
+      {
+       "name": "Lock Pitch / Yaw Movement (Toggle / Hold)",
+       "keys": [
+        "spaceship_movement/v_lock_rotation"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Landing and docking",
+     "info": "Everything for touching down or docking: landing gear, autoland, asking for a landing pad, VTOL and docking.",
+     "items": [
+      {
+       "name": "Landing System",
+       "keys": [
+        "spaceship_movement/v_toggle_landing_system",
+        "spaceship_movement/v_deploy_landing_system",
+        "spaceship_movement/v_retract_landing_system"
+       ]
+      },
+      {
+       "name": "Autoland",
+       "keys": [
+        "spaceship_movement/v_autoland"
+       ]
+      },
+      {
+       "name": "Request Landing",
+       "keys": [
+        "spaceship_movement/v_atc_request"
+       ]
+      },
+      {
+       "name": "Request Cargo Loading",
+       "keys": [
+        "spaceship_movement/v_atc_loading_area_request"
+       ]
+      },
+      {
+       "name": "VTOL",
+       "keys": [
+        "spaceship_movement/v_vtol_toggle",
+        "spaceship_movement/v_vtol_on",
+        "spaceship_movement/v_vtol_off"
+       ]
+      },
+      {
+       "name": "Configuration",
+       "keys": [
+        "spaceship_movement/v_transform_deploy",
+        "spaceship_movement/v_transform_retract",
+        "spaceship_movement/v_transform_cycle"
+       ]
+      },
+      {
+       "name": "Docking (Initiate)",
+       "keys": [
+        "spaceship_docking/v_toggle_docking_request"
+       ]
+      },
+      {
+       "name": "Toggle Docking Camera",
+       "keys": [
+        "spaceship_docking/v_dock_toggle_view"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Modes and jumps",
+     "info": "Switching the ship between normal flight and travel mode (Master Mode), quantum travel and jump drives.",
+     "items": [
+      {
+       "name": "Master Mode",
+       "keys": [
+        "spaceship_movement/v_master_mode_cycle",
+        "spaceship_movement/v_master_mode_cycle_long",
+        "spaceship_movement/v_master_mode_set_nav",
+        "spaceship_movement/v_master_mode_set_scm"
+       ]
+      },
+      {
+       "name": "Engage Quantum Drive (Hold)",
+       "keys": [
+        "spaceship_quantum/v_toggle_qdrive_engagement"
+       ]
+      },
+      {
+       "name": "Jump Drive - Request Jump",
+       "keys": [
+        "spaceship_movement/v_toggle_jump_request"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mouse and HUD",
+     "info": "Mouse flying options and what your heads-up display shows.",
+     "items": [
+      {
+       "name": "Cycle mouse mode (VJoy / Relative)",
+       "keys": [
+        "spaceship_movement/v_toggle_relative_mouse_mode"
+       ]
+      },
+      {
+       "name": "Advanced HUD",
+       "keys": [
+        "spaceship_movement/v_flight_advanced_hud_toggle",
+        "spaceship_movement/v_flight_advanced_hud_on",
+        "spaceship_movement/v_flight_advanced_hud_off"
+       ]
+      },
+      {
+       "name": "Reset Flight Accelerometer",
+       "keys": [
+        "spaceship_movement/v_ifcs_reset_gmeter_max"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Weapons & combat",
+   "groups": [
+    {
+     "name": "Targeting",
+     "info": "Picking and locking targets: lock, unlock, cycle through hostiles, friendlies and attackers, and pin targets you want to keep track of.",
+     "items": [
+      {
+       "name": "Lock Selected Target",
+       "keys": [
+        "spaceship_targeting/v_target_lock_selected"
+       ]
+      },
+      {
+       "name": "Unlock Current Target",
+       "keys": [
+        "spaceship_targeting/v_target_unlock"
+       ]
+      },
+      {
+       "name": "Lock Target Under Reticle",
+       "keys": [
+        "spaceship_targeting_advanced/v_target_under_reticle"
+       ]
+      },
+      {
+       "name": "Lock",
+       "keys": [],
+       "subs": [
+        {
+         "name": "In View",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_in_view_back",
+          "spaceship_targeting_advanced/v_target_cycle_in_view_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_in_view_reset"
+         ]
+        },
+        {
+         "name": "Pinned",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_pinned_back",
+          "spaceship_targeting_advanced/v_target_cycle_pinned_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_pinned_reset"
+         ]
+        },
+        {
+         "name": "Attackers",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_attacker_back",
+          "spaceship_targeting_advanced/v_target_cycle_attacker_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_attacker_reset"
+         ]
+        },
+        {
+         "name": "Hostiles",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_hostile_back",
+          "spaceship_targeting_advanced/v_target_cycle_hostile_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_hostile_reset"
+         ]
+        },
+        {
+         "name": "Friendlies",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_friendly_back",
+          "spaceship_targeting_advanced/v_target_cycle_friendly_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_friendly_reset"
+         ]
+        },
+        {
+         "name": "All",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_all_back",
+          "spaceship_targeting_advanced/v_target_cycle_all_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_all_reset"
+         ]
+        },
+        {
+         "name": "Sub-Target",
+         "keys": [
+          "spaceship_targeting_advanced/v_target_cycle_subitem_back",
+          "spaceship_targeting_advanced/v_target_cycle_subitem_fwd",
+          "spaceship_targeting_advanced/v_target_cycle_subitem_reset"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Auto Targeting",
+       "keys": [
+        "spaceship_targeting/v_auto_targeting_toggle_long",
+        "spaceship_targeting/v_auto_targeting_toggle_short",
+        "spaceship_targeting/v_auto_targeting_enable_short",
+        "spaceship_targeting/v_auto_targeting_enable_long",
+        "spaceship_targeting/v_auto_targeting_disable_short",
+        "spaceship_targeting/v_auto_targeting_disable_long"
+       ]
+      },
+      {
+       "name": "Pinned targets",
+       "keys": [
+        "spaceship_targeting/v_target_remove_all_pins"
+       ],
+       "subs": [
+        {
+         "name": "Pin Selected Target",
+         "keys": [
+          "spaceship_targeting/v_target_pin_selected",
+          "spaceship_targeting/v_target_pin_selected_hold"
+         ]
+        },
+        {
+         "name": "Unpin Selected Target",
+         "keys": [
+          "spaceship_targeting/v_target_unpin_selected",
+          "spaceship_targeting/v_target_unpin_selected_hold"
+         ]
+        },
+        {
+         "name": "Pin Index 1",
+         "keys": [
+          "spaceship_targeting/v_target_toggle_lock_index_1",
+          "spaceship_targeting/v_target_toggle_pin_index_1",
+          "spaceship_targeting/v_target_toggle_pin_index_1_hold"
+         ]
+        },
+        {
+         "name": "Pin Index 2",
+         "keys": [
+          "spaceship_targeting/v_target_toggle_lock_index_2",
+          "spaceship_targeting/v_target_toggle_pin_index_2",
+          "spaceship_targeting/v_target_toggle_pin_index_2_hold"
+         ]
+        },
+        {
+         "name": "Pin Index 3",
+         "keys": [
+          "spaceship_targeting/v_target_toggle_lock_index_3",
+          "spaceship_targeting/v_target_toggle_pin_index_3",
+          "spaceship_targeting/v_target_toggle_pin_index_3_hold"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Enable / Disable Look Ahead",
+       "keys": [
+        "spaceship_targeting/v_look_ahead_enable"
+       ]
+      },
+      {
+       "name": "Enable / Disable Target Padlock (Toggle, Hold)",
+       "keys": [
+        "spaceship_targeting/v_look_ahead_start_target_tracking"
+       ]
+      },
+      {
+       "name": "Auto Zoom On Selected Target On / Off (Toggle, Hold)",
+       "keys": [
+        "spaceship_targeting/v_target_tracking_auto_zoom"
+       ]
+      },
+      {
+       "name": "Hail Target",
+       "keys": [
+        "spaceship_target_hailing/v_target_hail"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Guns",
+     "info": "Firing your ship's guns and how they aim: gimbals, aim help, convergence and weapon presets.",
+     "items": [
+      {
+       "name": "Weapon Preset - Fire",
+       "keys": [
+        "spaceship_weapons/v_weapon_preset_attack"
+       ]
+      },
+      {
+       "name": "Weapon Presets",
+       "keys": [
+        "spaceship_weapons/v_weapon_preset_fire_guns0",
+        "spaceship_weapons/v_weapon_preset_fire_guns1",
+        "spaceship_weapons/v_weapon_preset_fire_guns2",
+        "spaceship_weapons/v_weapon_preset_fire_guns3",
+        "spaceship_weapons/v_weapon_preset_next",
+        "spaceship_weapons/v_weapon_preset_prev",
+        "spaceship_weapons/v_weapon_preset_next_overflow",
+        "spaceship_weapons/v_weapon_preset_prev_overflow",
+        "spaceship_weapons/v_weapon_preset_guns0",
+        "spaceship_weapons/v_weapon_preset_guns1",
+        "spaceship_weapons/v_weapon_preset_guns2",
+        "spaceship_weapons/v_weapon_preset_guns3",
+        "spaceship_weapons/v_weapon_preset_emp",
+        "spaceship_weapons/v_weapon_preset_qid_jammer",
+        "spaceship_weapons/v_weapon_preset_qid_pulse",
+        "spaceship_weapons/v_weapon_preset_qid"
+       ]
+      },
+      {
+       "name": "Gimbal State",
+       "keys": [
+        "spaceship_weapons/v_weapon_gimbals_state_toggle",
+        "spaceship_weapons/v_weapon_gimbals_state_set_locked",
+        "spaceship_weapons/v_weapon_gimbals_state_set_unlocked"
+       ],
+       "subs": [
+        {
+         "name": "Unlocked - Cycle Source (VJoy / View)",
+         "keys": [
+          "spaceship_weapons/v_weapon_gimbals_unlocked_cycle_source"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Aim Mode",
+       "keys": [
+        "spaceship_weapons/v_weapon_aim_type_cycle",
+        "spaceship_weapons/v_weapon_aim_type_set_pip_aiming",
+        "spaceship_weapons/v_weapon_aim_type_set_painting",
+        "spaceship_weapons/v_weapon_aim_type_set_auto"
+       ]
+      },
+      {
+       "name": "Staggered Fire",
+       "keys": [
+        "spaceship_weapons/v_weapon_staggered_fire_toggle",
+        "spaceship_weapons/v_weapon_staggered_fire_on",
+        "spaceship_weapons/v_weapon_staggered_fire_off"
+       ]
+      },
+      {
+       "name": "Suppress Aim Assists (Hold)",
+       "keys": [
+        "spaceship_weapons/v_weapon_suppress_aim_assists_hold"
+       ]
+      },
+      {
+       "name": "Manual Convergence Distance",
+       "keys": [
+        "spaceship_weapons/v_weapon_convergence_distance_rel",
+        "spaceship_weapons/v_weapon_convergence_distance_rel_increase",
+        "spaceship_weapons/v_weapon_convergence_distance_rel_decrease",
+        "spaceship_weapons/v_weapon_convergence_distance_abs",
+        "spaceship_weapons/v_weapon_convergence_distance_set_default"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Aiming markers (PIPs)",
+     "info": "The little aiming circles (PIPs) that show where to shoot to hit a moving target, and how they are drawn.",
+     "items": [
+      {
+       "name": "Lead / Lag PIPs",
+       "keys": [
+        "spaceship_weapons/v_weapon_pip_toggle_lead_lag",
+        "spaceship_weapons/v_weapon_pip_set_lag",
+        "spaceship_weapons/v_weapon_pip_set_lead"
+       ]
+      },
+      {
+       "name": "PIP combination",
+       "keys": [
+        "spaceship_weapons/v_weapon_pip_combination_type_toggle",
+        "spaceship_weapons/v_weapon_pip_combination_type_set_single",
+        "spaceship_weapons/v_weapon_pip_combination_type_set_combined_weapon_group"
+       ]
+      },
+      {
+       "name": "PIP Precision Lines",
+       "keys": [
+        "spaceship_weapons/v_weapon_pip_prec_line_toggle",
+        "spaceship_weapons/v_weapon_pip_prec_line_on",
+        "spaceship_weapons/v_weapon_pip_prec_line_off"
+       ]
+      },
+      {
+       "name": "PIP Fading",
+       "keys": [
+        "spaceship_weapons/v_weapon_pip_fade_toggle",
+        "spaceship_weapons/v_weapon_pip_fade_on",
+        "spaceship_weapons/v_weapon_pip_fade_off"
+       ]
+      },
+      {
+       "name": "Gunnery UI Magnification",
+       "keys": [
+        "spaceship_weapons/v_weapon_ui_scale_toggle",
+        "spaceship_weapons/v_weapon_ui_scale_on",
+        "spaceship_weapons/v_weapon_ui_scale_off"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Missiles and bombs",
+     "info": "Choosing, arming and launching missiles and bombs.",
+     "items": [
+      {
+       "name": "Launch Missiles",
+       "keys": [
+        "spaceship_missiles/v_weapon_toggle_launch_missile",
+        "spaceship_missiles/v_weapon_launch_missile"
+       ]
+      },
+      {
+       "name": "Missile type",
+       "keys": [
+        "spaceship_missiles/v_weapon_cycle_missile_fwd",
+        "spaceship_missiles/v_weapon_cycle_missile_back"
+       ]
+      },
+      {
+       "name": "Armed missiles",
+       "keys": [
+        "spaceship_missiles/v_weapon_increase_max_missiles",
+        "spaceship_missiles/v_weapon_decrease_max_missiles",
+        "spaceship_missiles/v_weapon_reset_max_missiles"
+       ]
+      },
+      {
+       "name": "Bombs",
+       "keys": [
+        "spaceship_missiles/v_weapon_bombing_toggle_desired_impact_point",
+        "spaceship_missiles/v_weapon_bombing_toggle_desired_impact_point_hold",
+        "spaceship_missiles/v_weapon_bombing_hud_range_increase",
+        "spaceship_missiles/v_weapon_bombing_hud_range_decrease",
+        "spaceship_missiles/v_weapon_bombing_hud_range_reset"
+       ]
+      },
+      {
+       "name": "Cinematic Camera",
+       "keys": [
+        "spaceship_missiles/v_weapon_launch_missile_cinematic",
+        "spaceship_missiles/v_weapon_launch_missile_cinematic_hold"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Defence",
+     "info": "Countermeasures that confuse incoming missiles, and moving shield strength to one side of the ship.",
+     "items": [
+      {
+       "name": "Decoy",
+       "keys": [
+        "spaceship_defensive/v_weapon_countermeasure_decoy_launch",
+        "spaceship_defensive/v_weapon_countermeasure_decoy_burst_increase",
+        "spaceship_defensive/v_weapon_countermeasure_decoy_burst_decrease",
+        "spaceship_defensive/v_weapon_countermeasure_decoy_launch_panic"
+       ]
+      },
+      {
+       "name": "Noise - Deploy (Tap)",
+       "keys": [
+        "spaceship_defensive/v_weapon_countermeasure_noise_launch"
+       ]
+      },
+      {
+       "name": "Shield levels",
+       "keys": [
+        "spaceship_defensive/v_shield_raise_level_forward",
+        "spaceship_defensive/v_shield_raise_level_back",
+        "spaceship_defensive/v_shield_raise_level_up",
+        "spaceship_defensive/v_shield_raise_level_down",
+        "spaceship_defensive/v_shield_reset_level"
+       ],
+       "subs": [
+        {
+         "name": "Shield raise level left / right",
+         "keys": [
+          "spaceship_defensive/v_shield_raise_level_left",
+          "spaceship_defensive/v_shield_raise_level_right"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ship systems",
+   "groups": [
+    {
+     "name": "Getting in and out",
+     "info": "Starting the ship up, leaving your seat and emergencies.",
+     "items": [
+      {
+       "name": "Flight / Systems Ready",
+       "keys": [
+        "spaceship_general/v_flightready"
+       ]
+      },
+      {
+       "name": "Emergency Exit Seat",
+       "keys": [
+        "seat_general/v_emergency_exit"
+       ]
+      },
+      {
+       "name": "Eject",
+       "keys": [
+        "seat_general/v_eject"
+       ]
+      },
+      {
+       "name": "Self Destruct",
+       "keys": [
+        "spaceship_general/v_self_destruct"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Seat modes",
+     "info": "Switching what your seat controls: flying, guns, missiles, scanning, mining, salvage and more. Many ships use these modes to decide what your buttons do.",
+     "items": [
+      {
+       "name": "Operator modes",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Flight Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_flight_mode",
+          "seat_general/v_set_flight_mode"
+         ]
+        },
+        {
+         "name": "Guns Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_guns_mode",
+          "seat_general/v_set_guns_mode"
+         ]
+        },
+        {
+         "name": "Missile Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_missile_mode",
+          "seat_general/v_set_missile_mode"
+         ]
+        },
+        {
+         "name": "Scanning Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_scan_mode",
+          "seat_general/v_set_scan_mode"
+         ]
+        },
+        {
+         "name": "Quantum Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_quantum_mode",
+          "seat_general/v_set_quantum_mode"
+         ]
+        },
+        {
+         "name": "Mining Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_mining_mode",
+          "seat_general/v_set_mining_mode"
+         ]
+        },
+        {
+         "name": "Salvage Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_salvage_mode",
+          "seat_general/v_set_salvage_mode"
+         ]
+        },
+        {
+         "name": "Refuel Operator Mode",
+         "keys": [
+          "seat_general/v_toggle_refuel_mode",
+          "seat_general/v_set_refuel_mode"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Cycle modes",
+       "keys": [
+        "seat_general/v_operator_mode_cycle_forward",
+        "seat_general/v_operator_mode_cycle_back",
+        "seat_general/v_cycle_industrial_mode"
+       ]
+      },
+      {
+       "name": "Remote turrets",
+       "keys": [
+        "seat_general/v_enter_remote_turret_1",
+        "seat_general/v_enter_remote_turret_2",
+        "seat_general/v_enter_remote_turret_3"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Power and cooling",
+     "info": "Turning ship systems on and off and sharing power between engines, shields and weapons.",
+     "items": [
+      {
+       "name": "Power",
+       "keys": [
+        "spaceship_power/v_power_toggle",
+        "spaceship_power/v_power_set_on",
+        "spaceship_power/v_power_set_off",
+        "spaceship_power/v_power_toggle_thrusters",
+        "spaceship_power/v_power_toggle_shields",
+        "spaceship_power/v_power_toggle_weapons"
+       ]
+      },
+      {
+       "name": "Thrusters Power",
+       "keys": [
+        "spaceship_power/v_power_set_thrusters_on",
+        "spaceship_power/v_power_set_thrusters_off"
+       ]
+      },
+      {
+       "name": "Shields Power",
+       "keys": [
+        "spaceship_power/v_power_set_shields_on",
+        "spaceship_power/v_power_set_shields_off"
+       ]
+      },
+      {
+       "name": "Weapons Power",
+       "keys": [
+        "spaceship_power/v_power_set_weapons_on",
+        "spaceship_power/v_power_set_weapons_off"
+       ]
+      },
+      {
+       "name": "Power level",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Increase Throttle",
+         "keys": [
+          "spaceship_power/v_power_throttle_up",
+          "spaceship_power/v_power_throttle_max"
+         ]
+        },
+        {
+         "name": "Decrease Throttle",
+         "keys": [
+          "spaceship_power/v_power_throttle_down",
+          "spaceship_power/v_power_throttle_min"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Engines",
+       "keys": [
+        "spaceship_power/v_engineering_assignment_engine_increase",
+        "spaceship_power/v_engineering_assignment_engine_decrease",
+        "spaceship_power/v_engineering_assignment_engine_max",
+        "spaceship_power/v_engineering_assignment_engine_min"
+       ]
+      },
+      {
+       "name": "Shields",
+       "keys": [
+        "spaceship_power/v_engineering_assignment_shields_increase",
+        "spaceship_power/v_engineering_assignment_shields_decrease",
+        "spaceship_power/v_engineering_assignment_shields_max",
+        "spaceship_power/v_engineering_assignment_shields_min"
+       ]
+      },
+      {
+       "name": "Weapons",
+       "keys": [
+        "spaceship_power/v_engineering_assignment_weapons_increase",
+        "spaceship_power/v_engineering_assignment_weapons_decrease",
+        "spaceship_power/v_engineering_assignment_weapons_max",
+        "spaceship_power/v_engineering_assignment_weapons_min"
+       ]
+      },
+      {
+       "name": "Reset Assignments",
+       "keys": [
+        "spaceship_power/v_engineering_assignment_reset"
+       ]
+      },
+      {
+       "name": "Cooler rate",
+       "keys": [
+        "spaceship_general/v_cooler_throttle_up",
+        "spaceship_general/v_cooler_throttle_down"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Doors, ports and lights",
+     "info": "Opening, closing and locking doors and ports, and the headlights.",
+     "items": [
+      {
+       "name": "Doors",
+       "keys": [
+        "spaceship_general/v_toggle_all_doors",
+        "spaceship_general/v_open_all_doors",
+        "spaceship_general/v_close_all_doors"
+       ]
+      },
+      {
+       "name": "Door locks",
+       "keys": [
+        "spaceship_general/v_toggle_all_doorlocks",
+        "spaceship_general/v_lock_all_doors",
+        "spaceship_general/v_unlock_all_doors"
+       ]
+      },
+      {
+       "name": "Port locks",
+       "keys": [
+        "spaceship_general/v_toggle_all_portlocks",
+        "spaceship_general/v_lock_all_ports",
+        "spaceship_general/v_unlock_all_ports"
+       ]
+      },
+      {
+       "name": "Headlights",
+       "keys": [
+        "lights_controller/v_lights",
+        "lights_controller/v_lights_on",
+        "lights_controller/v_lights_off"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Looking and cameras",
+     "info": "Looking around the cockpit, zoom and switching camera views.",
+     "items": [
+      {
+       "name": "Look left / right",
+       "keys": [
+        "spaceship_view/v_view_yaw_left",
+        "spaceship_view/v_view_yaw_right",
+        "spaceship_view/v_view_yaw",
+        "spaceship_view/v_view_yaw_mouse"
+       ]
+      },
+      {
+       "name": "Look up / down",
+       "keys": [
+        "spaceship_view/v_view_pitch_up",
+        "spaceship_view/v_view_pitch_down",
+        "spaceship_view/v_view_pitch",
+        "spaceship_view/v_view_pitch_mouse"
+       ]
+      },
+      {
+       "name": "Freelook (Hold)",
+       "keys": [
+        "spaceship_view/v_view_freelook_mode"
+       ]
+      },
+      {
+       "name": "Look behind",
+       "keys": [
+        "seat_general/v_view_look_behind"
+       ]
+      },
+      {
+       "name": "Cycle camera view",
+       "keys": [
+        "spaceship_view/v_view_cycle_fwd"
+       ]
+      },
+      {
+       "name": "Cycle camera orbit mode",
+       "keys": [
+        "spaceship_view/v_view_mode"
+       ]
+      },
+      {
+       "name": "3rd person zoom",
+       "keys": [
+        "spaceship_view/v_view_zoom_in",
+        "spaceship_view/v_view_zoom_out"
+       ]
+      },
+      {
+       "name": "Dynamic Zoom",
+       "keys": [
+        "spaceship_view/v_view_dynamic_zoom_rel_in",
+        "spaceship_view/v_view_dynamic_zoom_rel_out",
+        "spaceship_view/v_view_dynamic_zoom_abs_toggle"
+       ],
+       "subs": [
+        {
+         "name": "Dynamic Zoom In and Out",
+         "keys": [
+          "spaceship_view/v_view_dynamic_zoom_rel",
+          "spaceship_view/v_view_dynamic_zoom_abs"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Precision Targeting",
+       "keys": [
+        "spaceship_view/v_ads_hold",
+        "spaceship_view/v_ads_toggle",
+        "spaceship_view/v_ads_stable_max_zoom_hold",
+        "spaceship_view/v_ads_cycle_tracking"
+       ]
+      },
+      {
+       "name": "Light Amplification",
+       "keys": [
+        "seat_general/v_light_amplification_toggle",
+        "seat_general/v_light_amplification_on",
+        "seat_general/v_light_amplification_off"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Radar and scanning",
+     "info": "Pinging the area around you and scanning objects.",
+     "items": [
+      {
+       "name": "Activate Ping (Hold & Release)",
+       "keys": [
+        "spaceship_radar/v_invoke_ping"
+       ]
+      },
+      {
+       "name": "Activate Scanning",
+       "keys": [
+        "spaceship_scanning/v_scanning_trigger_scan"
+       ]
+      },
+      {
+       "name": "Scanning angle",
+       "keys": [
+        "spaceship_scanning/v_inc_scan_focus_level",
+        "spaceship_scanning/v_dec_scan_focus_level"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Screens and HUD",
+     "info": "The heads-up display, map, mobiGlas and visor.",
+     "items": [
+      {
+       "name": "mobiGlas (Toggle)",
+       "keys": [
+        "spaceship_hud/mobiglas"
+       ]
+      },
+      {
+       "name": "Map",
+       "keys": [
+        "spaceship_hud/v_starmap"
+       ]
+      },
+      {
+       "name": "Scoreboard",
+       "keys": [
+        "spaceship_hud/v_hud_open_scoreboard"
+       ]
+      },
+      {
+       "name": "Cycle Pitch Ladder Mode",
+       "keys": [
+        "spaceship_hud/v_cycle_pitch_ladder_mode"
+       ]
+      },
+      {
+       "name": "Wipe Helmet Visor",
+       "keys": [
+        "spaceship_hud/visor_wipe"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Mining & salvage",
+   "groups": [
+    {
+     "name": "Mining",
+     "info": "Firing and controlling a ship's mining laser.",
+     "items": [
+      {
+       "name": "Fire Mining Laser (Toggle)",
+       "keys": [
+        "spaceship_mining/v_toggle_mining_laser_fire"
+       ]
+      },
+      {
+       "name": "Switch Mining Laser (Toggle)",
+       "keys": [
+        "spaceship_mining/v_toggle_mining_laser_type"
+       ]
+      },
+      {
+       "name": "Laser power",
+       "keys": [
+        "spaceship_mining/v_mining_throttle",
+        "spaceship_mining/v_increase_mining_throttle",
+        "spaceship_mining/v_decrease_mining_throttle"
+       ]
+      },
+      {
+       "name": "Toggle Laser Beam (High / low)",
+       "keys": [
+        "spaceship_mining/v_mining_use_permanent_modifier"
+       ]
+      },
+      {
+       "name": "Mining Module",
+       "keys": [
+        "spaceship_mining/v_mining_use_consumable1",
+        "spaceship_mining/v_mining_use_consumable2",
+        "spaceship_mining/v_mining_use_consumable3"
+       ]
+      },
+      {
+       "name": "Jettison Cargo",
+       "keys": [
+        "spaceship_mining/v_jettison_volatile_cargo"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Salvage: firing",
+     "info": "Turning the salvage beams and tools on and off.",
+     "items": [
+      {
+       "name": "Fire",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_fire_left",
+        "spaceship_salvage/v_salvage_toggle_fire_right"
+       ]
+      },
+      {
+       "name": "Toggle Fire Focused",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_fire_focused"
+       ]
+      },
+      {
+       "name": "Toggle Fire Fracture",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_fire_fracture"
+       ]
+      },
+      {
+       "name": "Toggle Fire Disintegrate",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_fire_disintegrate"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Salvage: aiming",
+     "info": "Choosing which salvage head or tool you control and nudging it into place.",
+     "items": [
+      {
+       "name": "Focus",
+       "keys": [
+        "spaceship_salvage/v_salvage_focus_all_heads",
+        "spaceship_salvage/v_salvage_focus_left",
+        "spaceship_salvage/v_salvage_focus_right",
+        "spaceship_salvage/v_salvage_focus_fracture",
+        "spaceship_salvage/v_salvage_focus_disintegrate"
+       ]
+      },
+      {
+       "name": "Nudge tools",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Nudge left salvage tool up / down",
+         "keys": [
+          "spaceship_salvage/v_salvage_nudge_up__left",
+          "spaceship_salvage/v_salvage_nudge_down__left"
+         ]
+        },
+        {
+         "name": "Nudge left salvage tool left / right",
+         "keys": [
+          "spaceship_salvage/v_salvage_nudge_left__left",
+          "spaceship_salvage/v_salvage_nudge_right__left"
+         ]
+        },
+        {
+         "name": "Nudge right salvage tool up / down",
+         "keys": [
+          "spaceship_salvage/v_salvage_nudge_up__right",
+          "spaceship_salvage/v_salvage_nudge_down__right"
+         ]
+        },
+        {
+         "name": "Nudge right salvage tool left / right",
+         "keys": [
+          "spaceship_salvage/v_salvage_nudge_left__right",
+          "spaceship_salvage/v_salvage_nudge_right__right"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Salvage Mode Gimbal (Toggle)",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_gimbal_mode"
+       ]
+      },
+      {
+       "name": "Salvage Mode Gimbal Reset",
+       "keys": [
+        "spaceship_salvage/v_salvage_reset_gimbal"
+       ]
+      },
+      {
+       "name": "Salvage Beam Axis (Toggle)",
+       "keys": [
+        "spaceship_salvage/v_salvage_toggle_beam_spacing_axis"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Salvage: beam settings",
+     "info": "Beam spacing and the salvage modifiers.",
+     "items": [
+      {
+       "name": "Beam spacing",
+       "keys": [
+        "spaceship_salvage/v_salvage_increase_beam_spacing",
+        "spaceship_salvage/v_salvage_decrease_beam_spacing",
+        "spaceship_salvage/v_salvage_beam_spacing_rel",
+        "spaceship_salvage/v_salvage_beam_spacing_abs"
+       ]
+      },
+      {
+       "name": "Salvage modifiers",
+       "keys": [
+        "spaceship_salvage/v_salvage_cycle_modifiers_focused",
+        "spaceship_salvage/v_salvage_cycle_modifiers_left",
+        "spaceship_salvage/v_salvage_cycle_modifiers_right",
+        "spaceship_salvage/v_salvage_cycle_modifiers_structural"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tractor beam",
+     "info": "Pulling and pushing objects with a tractor beam.",
+     "items": [
+      {
+       "name": "Tractor Beam",
+       "keys": [
+        "tractor_beam/tractor_beam_increase_distance",
+        "tractor_beam/tractor_beam_decrease_distance"
+       ]
+      },
+      {
+       "name": "Tractor beam distance",
+       "keys": [
+        "spaceship_salvage/tractor_beam_vehicle_increase_distance",
+        "spaceship_salvage/tractor_beam_vehicle_decrease_distance"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Turrets",
+   "groups": [
+    {
+     "name": "Aiming the turret",
+     "info": "Moving the turret around.",
+     "items": [
+      {
+       "name": "Pitch",
+       "keys": [
+        "turret_movement/turret_pitch_up",
+        "turret_movement/turret_pitch_down",
+        "turret_movement/turret_pitch",
+        "turret_movement/turret_pitch_mouse"
+       ]
+      },
+      {
+       "name": "Yaw",
+       "keys": [
+        "turret_movement/turret_yaw_left",
+        "turret_movement/turret_yaw_right",
+        "turret_movement/turret_yaw",
+        "turret_movement/turret_yaw_mouse"
+       ]
+      },
+      {
+       "name": "Toggle Turret Mouse Movement (VJoy, FPS style)",
+       "keys": [
+        "turret_movement/turret_toggle_mouse_mode"
+       ]
+      },
+      {
+       "name": "Turret Mouse Mode",
+       "keys": [
+        "turret_movement/turret_mouse_mode_cycle",
+        "turret_movement/turret_mouse_mode_set_vjoy",
+        "turret_movement/turret_mouse_mode_set_1to1",
+        "turret_movement/turret_mouse_mode_set_pointer"
+       ]
+      },
+      {
+       "name": "Recenter Turret (Hold)",
+       "keys": [
+        "turret_advanced/turret_recenter"
+       ]
+      },
+      {
+       "name": "Turret",
+       "keys": [
+        "turret_advanced/turret_limiter_rel",
+        "turret_advanced/turret_limiter_abs"
+       ],
+       "subs": [
+        {
+         "name": "Speed Limiter",
+         "keys": [
+          "turret_advanced/turret_limiter_toggle",
+          "turret_advanced/turret_limiter_rel_increase",
+          "turret_advanced/turret_limiter_rel_decrease"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Turret helpers",
+     "info": "Helpers that steady the turret's aim.",
+     "items": [
+      {
+       "name": "Turret E.S.P.",
+       "keys": [
+        "turret_advanced/turret_esp_toggle",
+        "turret_advanced/turret_esp_hold"
+       ]
+      },
+      {
+       "name": "Turret Gyro Stabilization (Toggle)",
+       "keys": [
+        "turret_movement/turret_gyromode"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Switching turrets",
+     "info": "Moving between turrets or leaving one.",
+     "items": [
+      {
+       "name": "Remote turrets",
+       "keys": [
+        "turret_movement/turret_remote_cycle_next",
+        "turret_movement/turret_remote_cycle_prev"
+       ]
+      },
+      {
+       "name": "Change Turret Position",
+       "keys": [
+        "turret_advanced/turret_change_position"
+       ]
+      },
+      {
+       "name": "Exit Remote Turret",
+       "keys": [
+        "turret_movement/turret_remote_exit"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ground vehicles",
+   "groups": [
+    {
+     "name": "Driving",
+     "info": "Steering, speed and braking.",
+     "items": [
+      {
+       "name": "Drive",
+       "keys": [
+        "vehicle_driver/v_move_forward",
+        "vehicle_driver/v_move_back",
+        "vehicle_driver/v_move"
+       ]
+      },
+      {
+       "name": "Turn",
+       "keys": [
+        "vehicle_driver/v_yaw_left",
+        "vehicle_driver/v_yaw_right"
+       ]
+      },
+      {
+       "name": "Yaw",
+       "keys": [
+        "vehicle_driver/v_yaw",
+        "vehicle_driver/v_yaw_mouse"
+       ]
+      },
+      {
+       "name": "Pitch",
+       "keys": [
+        "vehicle_driver/v_pitch",
+        "vehicle_driver/v_pitch_mouse"
+       ]
+      },
+      {
+       "name": "Ground Vehicles",
+       "keys": [
+        "vehicle_driver/v_pitch_up",
+        "vehicle_driver/v_pitch_down"
+       ]
+      },
+      {
+       "name": "Brake",
+       "keys": [
+        "vehicle_driver/v_brake"
+       ]
+      },
+      {
+       "name": "Boost",
+       "keys": [
+        "vehicle_driver/v_boost"
+       ]
+      },
+      {
+       "name": "Toggle Auto Braking On Idle",
+       "keys": [
+        "vehicle_driver/v_mgv_switch_brake_on_idle"
+       ]
+      },
+      {
+       "name": "Lock Pitch / Yaw Movement (Toggle / Hold)",
+       "keys": [
+        "vehicle_driver/v_lock_rotation"
+       ]
+      },
+      {
+       "name": "Horn",
+       "keys": [
+        "vehicle_general/v_horn"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Looking and cameras",
+     "info": "Looking around and switching camera views.",
+     "items": [
+      {
+       "name": "Look left / right",
+       "keys": [
+        "vehicle_general/v_view_yaw_mouse",
+        "vehicle_general/v_view_yaw"
+       ]
+      },
+      {
+       "name": "Look up / down",
+       "keys": [
+        "vehicle_general/v_view_pitch_mouse",
+        "vehicle_general/v_view_pitch"
+       ]
+      },
+      {
+       "name": "Freelook (Hold)",
+       "keys": [
+        "vehicle_general/v_view_freelook_mode"
+       ]
+      },
+      {
+       "name": "Cycle camera view",
+       "keys": [
+        "vehicle_general/v_view_cycle_fwd"
+       ]
+      },
+      {
+       "name": "3rd person zoom",
+       "keys": [
+        "vehicle_general/v_view_zoom_in",
+        "vehicle_general/v_view_zoom_out"
+       ]
+      },
+      {
+       "name": "Dynamic Zoom",
+       "keys": [
+        "vehicle_driver/v_view_dynamic_zoom_rel_in",
+        "vehicle_driver/v_view_dynamic_zoom_rel_out",
+        "vehicle_driver/v_view_dynamic_zoom_abs_toggle"
+       ],
+       "subs": [
+        {
+         "name": "Dynamic Zoom In and Out",
+         "keys": [
+          "vehicle_driver/v_view_dynamic_zoom_rel",
+          "vehicle_driver/v_view_dynamic_zoom_abs"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Vehicle systems",
+     "info": "Starting up, doors, ports and the vehicle's screens.",
+     "items": [
+      {
+       "name": "Flight / Systems Ready",
+       "keys": [
+        "vehicle_general/v_flightready"
+       ]
+      },
+      {
+       "name": "Doors",
+       "keys": [
+        "vehicle_general/v_toggle_all_doors",
+        "vehicle_general/v_open_all_doors",
+        "vehicle_general/v_close_all_doors"
+       ]
+      },
+      {
+       "name": "Door locks",
+       "keys": [
+        "vehicle_general/v_toggle_all_doorlocks",
+        "vehicle_general/v_lock_all_doors",
+        "vehicle_general/v_unlock_all_doors"
+       ]
+      },
+      {
+       "name": "Port locks",
+       "keys": [
+        "vehicle_general/v_toggle_all_portlocks",
+        "vehicle_general/v_lock_all_ports",
+        "vehicle_general/v_unlock_all_ports"
+       ]
+      },
+      {
+       "name": "MFD",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Cycle Page",
+         "keys": [
+          "vehicle_mfd/v_mfd_interact_cycle_forwards_short",
+          "vehicle_mfd/v_mfd_interact_cycle_forwards_long",
+          "vehicle_mfd/v_mfd_interact_cycle_backwards_short",
+          "vehicle_mfd/v_mfd_interact_cycle_backwards_long"
+         ]
+        },
+        {
+         "name": "Movement",
+         "keys": [
+          "vehicle_mfd/v_mfd_movement_up_short",
+          "vehicle_mfd/v_mfd_movement_up_long",
+          "vehicle_mfd/v_mfd_movement_down_short",
+          "vehicle_mfd/v_mfd_movement_down_long",
+          "vehicle_mfd/v_mfd_movement_left_short",
+          "vehicle_mfd/v_mfd_movement_left_long",
+          "vehicle_mfd/v_mfd_movement_right_short",
+          "vehicle_mfd/v_mfd_movement_right_long"
+         ]
+        },
+        {
+         "name": "Select",
+         "keys": [
+          "vehicle_mfd/v_mfd_soft_select_mfd_primary_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_primary_long",
+          "vehicle_mfd/v_mfd_soft_select_cast_left_short",
+          "vehicle_mfd/v_mfd_soft_select_cast_left_long",
+          "vehicle_mfd/v_mfd_soft_select_cast_right_short",
+          "vehicle_mfd/v_mfd_soft_select_cast_right_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_1_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_1_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_2_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_2_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_3_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_3_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_4_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_4_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_5_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_5_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_6_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_6_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_7_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_7_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_8_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_8_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_9_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_9_long",
+          "vehicle_mfd/v_mfd_soft_select_mfd_10_short",
+          "vehicle_mfd/v_mfd_soft_select_mfd_10_long"
+         ]
+        },
+        {
+         "name": "Quick Action - Self Repair All",
+         "keys": [
+          "vehicle_mfd/v_mfd_quick_action_repair_all"
+         ]
+        },
+        {
+         "name": "Set Page",
+         "keys": [
+          "vehicle_mfd/v_mfd_select_view_self_status_short",
+          "vehicle_mfd/v_mfd_select_view_self_status_long",
+          "vehicle_mfd/v_mfd_select_view_target_status_short",
+          "vehicle_mfd/v_mfd_select_view_target_status_long",
+          "vehicle_mfd/v_mfd_select_view_scanning_short",
+          "vehicle_mfd/v_mfd_select_view_scanning_long",
+          "vehicle_mfd/v_mfd_select_view_configuration_short",
+          "vehicle_mfd/v_mfd_select_view_configuration_long",
+          "vehicle_mfd/v_mfd_select_view_comms_short",
+          "vehicle_mfd/v_mfd_select_view_comms_long",
+          "vehicle_mfd/v_mfd_select_view_ifcs_short",
+          "vehicle_mfd/v_mfd_select_view_ifcs_long",
+          "vehicle_mfd/v_mfd_select_view_diagnostics_short",
+          "vehicle_mfd/v_mfd_select_view_diagnostics_long",
+          "vehicle_mfd/v_mfd_select_view_resource_network_short",
+          "vehicle_mfd/v_mfd_select_view_resource_network_long"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Screens and HUD",
+     "info": "The map, mobiGlas and visor.",
+     "items": [
+      {
+       "name": "mobiGlas (Toggle)",
+       "keys": [
+        "vehicle_general/mobiglas"
+       ]
+      },
+      {
+       "name": "Map",
+       "keys": [
+        "vehicle_general/v_starmap"
+       ]
+      },
+      {
+       "name": "Wipe Helmet Visor",
+       "keys": [
+        "vehicle_general/visor_wipe"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "On foot",
+   "groups": [
+    {
+     "name": "Moving",
+     "info": "Walking, running, jumping, crouching and getting around on foot.",
+     "items": [
+      {
+       "name": "Move forward / back",
+       "keys": [
+        "player/moveforward",
+        "player/gp_movey"
+       ]
+      },
+      {
+       "name": "Move left / right",
+       "keys": [
+        "player/moveleft",
+        "player/moveright",
+        "player/gp_movex"
+       ]
+      },
+      {
+       "name": "Move Backwards",
+       "keys": [
+        "player/moveback"
+       ]
+      },
+      {
+       "name": "Look",
+       "keys": [
+        "player/gp_rotateyaw",
+        "player/gp_rotatepitch"
+       ]
+      },
+      {
+       "name": "Sprint",
+       "keys": [
+        "player/sprint"
+       ]
+      },
+      {
+       "name": "Walk",
+       "keys": [
+        "player/walk"
+       ]
+      },
+      {
+       "name": "Default Movement Speed",
+       "keys": [
+        "player/fixed_speed_increment",
+        "player/fixed_speed_decrement",
+        "player/toggleHelmetState"
+       ]
+      },
+      {
+       "name": "Jump",
+       "keys": [
+        "player/jump",
+        "player/gp_jump"
+       ]
+      },
+      {
+       "name": "Jump Thrusters",
+       "keys": [
+        "player/jump_hold",
+        "player/jump_release"
+       ]
+      },
+      {
+       "name": "Crouch",
+       "keys": [
+        "player/crouch",
+        "player/gp_crouch"
+       ]
+      },
+      {
+       "name": "Prone",
+       "keys": [
+        "player/prone"
+       ]
+      },
+      {
+       "name": "Roll",
+       "keys": [
+        "prone/prone_rollleft",
+        "prone/prone_rollright"
+       ]
+      },
+      {
+       "name": "Lean",
+       "keys": [
+        "player/leanleft",
+        "player/leanright"
+       ]
+      },
+      {
+       "name": "Climb Ledges",
+       "keys": [
+        "player/ledgegrab"
+       ]
+      },
+      {
+       "name": "Dodge",
+       "keys": [
+        "player/melee_dodgeBack"
+       ],
+       "subs": [
+        {
+         "name": "Dodge left / right",
+         "keys": [
+          "player/melee_dodgeLeft",
+          "player/melee_dodgeRight"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Weapons",
+     "info": "Choosing, firing, aiming and reloading weapons.",
+     "items": [
+      {
+       "name": "Firearm",
+       "keys": [
+        "player/attack1",
+        "player/consume"
+       ]
+      },
+      {
+       "name": "Tool - Secondary Fire",
+       "keys": [
+        "player/attackSecondary"
+       ]
+      },
+      {
+       "name": "Aim Down Sight",
+       "keys": [
+        "player/zoom"
+       ]
+      },
+      {
+       "name": "Interact With Scope (ADS)",
+       "keys": [
+        "player/interact_with_scope"
+       ]
+      },
+      {
+       "name": "Hold Breath (ADS)",
+       "keys": [
+        "player/stabilize"
+       ]
+      },
+      {
+       "name": "Weapon Stance (Toggle)",
+       "keys": [
+        "player/toggle_lowered"
+       ]
+      },
+      {
+       "name": "Select weapon",
+       "keys": [
+        "player/select_primary_pit",
+        "player/select_secondary_pit",
+        "player/select_sidearm_pit",
+        "player/select_meleeweapon_pit",
+        "player/select_gadget_pit",
+        "player/selectUnarmedCombat",
+        "player/nextweapon",
+        "player/prevweapon"
+       ]
+      },
+      {
+       "name": "Reload",
+       "keys": [
+        "player/reload",
+        "player/reloadSecondary",
+        "player/ammoRepool"
+       ]
+      },
+      {
+       "name": "Holster Weapon",
+       "keys": [
+        "player/holster"
+       ]
+      },
+      {
+       "name": "Change Fire Mode",
+       "keys": [
+        "player/weapon_change_firemode"
+       ]
+      },
+      {
+       "name": "Weapon zeroing",
+       "keys": [
+        "player/weapon_zeroing_decrease",
+        "player/weapon_zeroing_increase"
+       ]
+      },
+      {
+       "name": "FPS Underbarrel Attachment Action",
+       "keys": [
+        "player/weapon_auxiliary_action"
+       ]
+      },
+      {
+       "name": "Customize Weapon",
+       "keys": [
+        "player/customize"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Melee and throwing",
+     "info": "Hand-to-hand fighting and throwing grenades or items.",
+     "items": [
+      {
+       "name": "Melee",
+       "keys": [
+        "player/melee_AttackLightLeft",
+        "player/melee_AttackLightRight",
+        "player/melee_AttackHeavyLeft",
+        "player/melee_AttackHeavyRight",
+        "player/melee_block",
+        "player/weapon_melee",
+        "player/takedown_nonLethal"
+       ]
+      },
+      {
+       "name": "Throw",
+       "keys": [
+        "player/throw_overhand",
+        "player/throw_underhand"
+       ]
+      },
+      {
+       "name": "Medical Pen - Inject Other",
+       "keys": [
+        "player/melee_AttackSyringeStab"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Items and gear",
+     "info": "Your helmet, flashlight and handling items.",
+     "items": [
+      {
+       "name": "Flashlight (Toggle)",
+       "keys": [
+        "player/toggle_flashlight"
+       ]
+      },
+      {
+       "name": "Helmet",
+       "keys": [
+        "player/toggleEquipHelmet",
+        "player/toggleAttachHelmet"
+       ]
+      },
+      {
+       "name": "Wipe Helmet Visor",
+       "keys": [
+        "player/visor_wipe"
+       ]
+      },
+      {
+       "name": "Drop Item",
+       "keys": [
+        "player/drop"
+       ]
+      },
+      {
+       "name": "Inspect Item",
+       "keys": [
+        "player/inspect"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Interaction and menus",
+     "info": "The interaction mode and the inner-thought (PIT) wheel menus for talking to the world.",
+     "items": [
+      {
+       "name": "Interaction Mode",
+       "keys": [
+        "player_choice/pc_interaction_mode"
+       ]
+      },
+      {
+       "name": "Focus",
+       "keys": [
+        "player_choice/pc_focus"
+       ]
+      },
+      {
+       "name": "Exit",
+       "keys": [
+        "player_choice/pc_personal_back"
+       ]
+      },
+      {
+       "name": "Interaction zoom",
+       "keys": [
+        "player_choice/pc_zoom_in",
+        "player_choice/pc_zoom_out"
+       ]
+      },
+      {
+       "name": "Inner Thought",
+       "keys": [
+        "player_choice/pc_interaction_select",
+        "player_choice/pc_select"
+       ]
+      },
+      {
+       "name": "Personal Inner Thought (PIT)",
+       "keys": [
+        "player_choice/pc_personal_thought"
+       ]
+      },
+      {
+       "name": "PIT categories",
+       "keys": [
+        "player_choice/pc_pit_player_actions",
+        "player_choice/pc_pit_emotes",
+        "player_choice/pc_pit_ship_systems",
+        "player_choice/pc_pit_flight_systems",
+        "player_choice/pc_pit_vehicle_actions",
+        "player_choice/pc_pit_weapons_systems",
+        "player_choice/pc_pit_remote_turrets",
+        "player_choice/pc_pit_item_actions",
+        "player_choice/pc_pit_weapon_selection",
+        "player_choice/pc_pit_mobiglas_actions",
+        "player_choice/pc_pit_miningmode_actions"
+       ]
+      },
+      {
+       "name": "Radial menus",
+       "keys": [
+        "player_choice/pc_qs_grenades",
+        "player_choice/pc_qs_consumables"
+       ],
+       "subs": [
+        {
+         "name": "Weapon Select Radial Menu",
+         "keys": [
+          "player_choice/pc_qs_weapons_pit_primary",
+          "player_choice/pc_qs_weapons_pit_secondary",
+          "player_choice/pc_qs_weapons_pit_sidearm"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Screen focus (MFD)",
+       "keys": [],
+       "subs": [
+        {
+         "name": "MFD left / right",
+         "keys": [
+          "player_choice/pc_screen_focus_left",
+          "player_choice/pc_screen_focus_right"
+         ]
+        },
+        {
+         "name": "MFD up / down",
+         "keys": [
+          "player_choice/pc_screen_focus_up",
+          "player_choice/pc_screen_focus_down"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Inventory and looting",
+     "info": "Opening your inventory and looting.",
+     "items": [
+      {
+       "name": "Toggle Inventory (short press)",
+       "keys": [
+        "player_choice/pc_pit_inventory"
+       ]
+      },
+      {
+       "name": "Toggle Loot Screen (hold)",
+       "keys": [
+        "player_choice/pc_pit_looting"
+       ]
+      },
+      {
+       "name": "Toggle Looting View",
+       "keys": [
+        "player_choice/pc_pit_looting_toggle_view"
+       ]
+      },
+      {
+       "name": "Looting - Toggle Weapon Attachments",
+       "keys": [
+        "player_choice/pc_pit_looting_toggle_weapon_attachments"
+       ]
+      },
+      {
+       "name": "Store All Commodities",
+       "keys": [
+        "player_choice/pc_pit_empty_backpack"
+       ]
+      },
+      {
+       "name": "Inventory Orbit Camera Mode",
+       "keys": [
+        "player_choice/pc_camera_orbit"
+       ]
+      },
+      {
+       "name": "Drop Item",
+       "keys": [
+        "player_choice/pc_pit_item_drop"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Camera and screens",
+     "info": "Third-person view, mobiGlas and the map.",
+     "items": [
+      {
+       "name": "Third Person View (Toggle)",
+       "keys": [
+        "player/thirdperson"
+       ]
+      },
+      {
+       "name": "Free View Camera (Hold)",
+       "keys": [
+        "player/free_thirdperson_camera"
+       ]
+      },
+      {
+       "name": "Zoom",
+       "keys": [
+        "player/zoom_in",
+        "player/zoom_out"
+       ]
+      },
+      {
+       "name": "mobiGlas (Toggle)",
+       "keys": [
+        "player/mobiglas"
+       ]
+      },
+      {
+       "name": "Map",
+       "keys": [
+        "player/v_starmap"
+       ]
+      },
+      {
+       "name": "Scoreboard",
+       "keys": [
+        "player/pl_hud_open_scoreboard"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "When things go wrong",
+     "info": "Being knocked down, rescue and respawning.",
+     "items": [
+      {
+       "name": "Request Rescue (while Incapacitated)",
+       "keys": [
+        "player/downedRevivalRequest"
+       ]
+      },
+      {
+       "name": "Regen (while Incapacitated)",
+       "keys": [
+        "incapacitated/incapacitatedRespawn"
+       ]
+      },
+      {
+       "name": "Force Re-spawn (E.V.A. / On Foot)",
+       "keys": [
+        "player/force_respawn"
+       ]
+      },
+      {
+       "name": "Dismiss Corpse Marker",
+       "keys": [
+        "player/dismiss_corpse_marker"
+       ]
+      },
+      {
+       "name": "Recall Last Vehicle",
+       "keys": [
+        "player/ship_recall"
+       ]
+      },
+      {
+       "name": "Port Modification Interact",
+       "keys": [
+        "player/port_modification_select"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Emotes",
+     "info": "Gestures your character can do.",
+     "items": [
+      {
+       "name": "Emotes",
+       "keys": [
+        "player_emotes/emote_cs_forward",
+        "player_emotes/emote_cs_left",
+        "player_emotes/emote_cs_right",
+        "player_emotes/emote_cs_stop",
+        "player_emotes/emote_cs_yes",
+        "player_emotes/emote_cs_no",
+        "player_emotes/emote_agree",
+        "player_emotes/emote_angry",
+        "player_emotes/emote_atease",
+        "player_emotes/emote_attention",
+        "player_emotes/emote_blah",
+        "player_emotes/emote_bored",
+        "player_emotes/emote_bow",
+        "player_emotes/emote_burp",
+        "player_emotes/emote_cheer",
+        "player_emotes/emote_chicken",
+        "player_emotes/emote_clap",
+        "player_emotes/emote_come",
+        "player_emotes/emote_cry",
+        "player_emotes/emote_dance",
+        "player_emotes/emote_disagree",
+        "player_emotes/emote_failure",
+        "player_emotes/emote_flex",
+        "player_emotes/emote_flirt",
+        "player_emotes/emote_gasp",
+        "player_emotes/emote_gloat",
+        "player_emotes/emote_greet",
+        "player_emotes/emote_laugh",
+        "player_emotes/emote_launch",
+        "player_emotes/emote_point",
+        "player_emotes/emote_rude",
+        "player_emotes/emote_salute",
+        "player_emotes/emote_sit",
+        "player_emotes/emote_sleep",
+        "player_emotes/emote_smell",
+        "player_emotes/emote_taunt",
+        "player_emotes/emote_threaten",
+        "player_emotes/emote_wait",
+        "player_emotes/emote_wave",
+        "player_emotes/emote_whistle"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Voice, VR and head tracking",
+     "info": "Voice chat, face tracking, head tracking and VR.",
+     "items": [
+      {
+       "name": "VOIP Push",
+       "keys": [
+        "player_input_optical_tracking/foip_pushtotalk",
+        "player_input_optical_tracking/foip_pushtotalk_proximity"
+       ]
+      },
+      {
+       "name": "Cycle through audio channels",
+       "keys": [
+        "player_input_optical_tracking/foip_cyclechannel"
+       ]
+      },
+      {
+       "name": "FOIP Selfie Cam",
+       "keys": [
+        "player_input_optical_tracking/foip_viewownplayer"
+       ]
+      },
+      {
+       "name": "FOIP Recalibrate",
+       "keys": [
+        "player_input_optical_tracking/foip_recalibrate"
+       ]
+      },
+      {
+       "name": "Head Tracking",
+       "keys": [
+        "player_input_optical_tracking/headtrack_enabled",
+        "player_input_optical_tracking/headtrack_hold"
+       ]
+      },
+      {
+       "name": "Recenter Head Tracking Device (except TrackIR)",
+       "keys": [
+        "player_input_optical_tracking/headtrack_recenter_device"
+       ]
+      },
+      {
+       "name": "Enable / Disable Head Tracking for 3rd Person Camera (Toggle)",
+       "keys": [
+        "player_input_optical_tracking/headtrack_camera_enabled"
+       ]
+      },
+      {
+       "name": "[Experimental] VR",
+       "keys": [
+        "player_input_optical_tracking/hmd_toggle",
+        "player_input_optical_tracking/hmd_recenter",
+        "player_input_optical_tracking/hmd_theater_mode_toggle",
+        "player_input_optical_tracking/hmd_lens_display_toggle"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EVA",
+   "groups": [
+    {
+     "name": "Turning",
+     "info": "Pointing yourself while floating in space.",
+     "items": [
+      {
+       "name": "View left / right",
+       "keys": [
+        "zero_gravity_eva/eva_view_yaw_left",
+        "zero_gravity_eva/eva_view_yaw_right",
+        "zero_gravity_eva/eva_view_yaw",
+        "zero_gravity_eva/eva_view_yaw_mouse"
+       ]
+      },
+      {
+       "name": "View up / down",
+       "keys": [
+        "zero_gravity_eva/eva_view_pitch_up",
+        "zero_gravity_eva/eva_view_pitch_down",
+        "zero_gravity_eva/eva_view_pitch",
+        "zero_gravity_eva/eva_view_pitch_mouse"
+       ]
+      },
+      {
+       "name": "Roll",
+       "keys": [
+        "zero_gravity_eva/eva_roll_left",
+        "zero_gravity_eva/eva_roll_right",
+        "zero_gravity_eva/eva_roll"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Moving",
+     "info": "Pushing yourself around with your suit thrusters.",
+     "items": [
+      {
+       "name": "Strafe forward / back",
+       "keys": [
+        "zero_gravity_eva/eva_strafe_forward",
+        "zero_gravity_eva/eva_strafe_back",
+        "zero_gravity_eva/eva_strafe_longitudinal"
+       ]
+      },
+      {
+       "name": "Strafe up / down",
+       "keys": [
+        "zero_gravity_eva/eva_strafe_up",
+        "zero_gravity_eva/eva_strafe_down",
+        "zero_gravity_eva/eva_strafe_vertical"
+       ]
+      },
+      {
+       "name": "Strafe left / right",
+       "keys": [
+        "zero_gravity_eva/eva_strafe_left",
+        "zero_gravity_eva/eva_strafe_right",
+        "zero_gravity_eva/eva_strafe_lateral"
+       ]
+      },
+      {
+       "name": "Boost",
+       "keys": [
+        "zero_gravity_eva/eva_boost"
+       ]
+      },
+      {
+       "name": "Brake",
+       "keys": [
+        "zero_gravity_eva/eva_brake"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Surfaces and view",
+     "info": "Pushing off and letting go of surfaces, and looking around.",
+     "items": [
+      {
+       "name": "Launch from Surface",
+       "keys": [
+        "zero_gravity_traversal/zgt_launch"
+       ]
+      },
+      {
+       "name": "Detach from Surface",
+       "keys": [
+        "zero_gravity_traversal/zgt_detach"
+       ]
+      },
+      {
+       "name": "Roll on a surface",
+       "keys": [],
+       "subs": [
+        {
+         "name": "Roll",
+         "keys": [
+          "zero_gravity_traversal/zgt_roll_left",
+          "zero_gravity_traversal/zgt_roll_right"
+         ]
+        }
+       ]
+      },
+      {
+       "name": "Freelook (Hold)",
+       "keys": [
+        "zero_gravity_eva/eva_toggle_headlook_mode"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Camera",
+   "groups": [
+    {
+     "name": "Saved views",
+     "info": "Saving camera positions and jumping back to them.",
+     "items": [
+      {
+       "name": "Save view",
+       "keys": [
+        "view_director_mode/view_save_view_1",
+        "view_director_mode/view_save_view_2",
+        "view_director_mode/view_save_view_3",
+        "view_director_mode/view_save_view_4",
+        "view_director_mode/view_save_view_5",
+        "view_director_mode/view_save_view_6",
+        "view_director_mode/view_save_view_7",
+        "view_director_mode/view_save_view_8",
+        "view_director_mode/view_save_view_9"
+       ]
+      },
+      {
+       "name": "Load view",
+       "keys": [
+        "view_director_mode/view_load_view_1",
+        "view_director_mode/view_load_view_2",
+        "view_director_mode/view_load_view_3",
+        "view_director_mode/view_load_view_4",
+        "view_director_mode/view_load_view_5",
+        "view_director_mode/view_load_view_6",
+        "view_director_mode/view_load_view_7",
+        "view_director_mode/view_load_view_8",
+        "view_director_mode/view_load_view_9"
+       ]
+      },
+      {
+       "name": "Clear Saved View",
+       "keys": [
+        "view_director_mode/view_reset_saved"
+       ]
+      },
+      {
+       "name": "Reset Current View",
+       "keys": [
+        "view_director_mode/view_restore_defaults"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Moving the camera",
+     "info": "Shifting the camera and changing its lens.",
+     "items": [
+      {
+       "name": "Advanced Camera Controls Modifier",
+       "keys": [
+        "view_director_mode/view_enable_camview_mode",
+        "view_director_mode/view_switch_to_alternative"
+       ]
+      },
+      {
+       "name": "Camera offset",
+       "keys": [
+        "view_director_mode/view_move_target_X_pos",
+        "view_director_mode/view_move_target_X_neg",
+        "view_director_mode/view_move_target_Y_pos",
+        "view_director_mode/view_move_target_Y_neg",
+        "view_director_mode/view_move_target_Z_pos",
+        "view_director_mode/view_move_target_Z_neg"
+       ]
+      },
+      {
+       "name": "Field of view",
+       "keys": [
+        "view_director_mode/view_fov_in",
+        "view_director_mode/view_fov_out"
+       ]
+      },
+      {
+       "name": "Depth of field",
+       "keys": [
+        "view_director_mode/view_fstop_in",
+        "view_director_mode/view_fstop_out"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Spectator",
+     "info": "Watching other players.",
+     "items": [
+      {
+       "name": "Spectator Camera Target",
+       "keys": [
+        "spectator/spectate_next_target",
+        "spectator/spectate_prev_target"
+       ]
+      },
+      {
+       "name": "Spectator Camera Lock Target",
+       "keys": [
+        "spectator/spectate_toggle_lock_target"
+       ]
+      },
+      {
+       "name": "Spectator zoom",
+       "keys": [
+        "spectator/spectate_zoom",
+        "spectator/spectate_zoom_in",
+        "spectator/spectate_zoom_out"
+       ]
+      },
+      {
+       "name": "Spectator Camera Rotate Yaw",
+       "keys": [
+        "spectator/spectate_rotateyaw_mouse",
+        "spectator/spectate_rotateyaw"
+       ]
+      },
+      {
+       "name": "Spectator Camera Rotate Pitch",
+       "keys": [
+        "spectator/spectate_rotatepitch_mouse",
+        "spectator/spectate_rotatepitch"
+       ]
+      },
+      {
+       "name": "Spectator Camera HUD (Toggle)",
+       "keys": [
+        "spectator/spectate_toggle_hud"
+       ]
+      },
+      {
+       "name": "Spectator Camera Mode",
+       "keys": [
+        "spectator/spectate_gen_nextmode",
+        "spectator/spectate_gen_prevmode"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Menus & mobiGlas",
+   "groups": [
+    {
+     "name": "Chat and social",
+     "info": "Chat, the CommLink app, invites and notifications.",
+     "items": [
+      {
+       "name": "Chat Window (Toggle)",
+       "keys": [
+        "default/toggle_chat"
+       ]
+      },
+      {
+       "name": "Chat Window Focus",
+       "keys": [
+        "default/focus_on_chat_textinput"
+       ]
+      },
+      {
+       "name": "Cycle Chat Lobby",
+       "keys": [
+        "default/cycle_chat_lobby"
+       ]
+      },
+      {
+       "name": "CommLink App (Toggle)",
+       "keys": [
+        "default/toggle_contact"
+       ]
+      },
+      {
+       "name": "Notifications",
+       "keys": [
+        "default/notification_accept",
+        "default/notification_decline"
+       ]
+      },
+      {
+       "name": "Invites",
+       "keys": [
+        "ui_notification/ui_notification_accept",
+        "ui_notification/ui_notification_decline",
+        "ui_notification/ui_notification_ignore"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "General",
+     "info": "Respawning, leaving seats and the stopwatch.",
+     "items": [
+      {
+       "name": "Re-spawn",
+       "keys": [
+        "default/respawn"
+       ]
+      },
+      {
+       "name": "Exit seat",
+       "keys": [
+        "default/pl_exit"
+       ]
+      },
+      {
+       "name": "Stopwatch",
+       "keys": [
+        "stopwatch/stopwatch_trigger",
+        "stopwatch/stopwatch_reset"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
