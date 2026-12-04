@@ -8,8 +8,11 @@ Gladiator NXT setup (right stick + left stick with THQ module).
   `attributes.xml` to `Documents\SC Profile Manager\Backups\<LIVE|PTU>`,
   outside the USER folder. One click puts them back after a USER wipe.
   A backup is also taken automatically at start-up whenever your files changed.
-* **Edit bindings**: view every binding per device (keyboard, mouse, js1..jsN,
-  gamepad), change, unbind or reset them, then save. Saving is refused while
+* **Edit bindings**: every control grouped by what it does (Turning, Moving, Speed ...),
+  with the versions of one setting (axis, hold, tap ...) folded into one row and an
+  (i) button that explains each. Bindings show as coloured chips per stick (keyboard,
+  mouse, js1..jsN); a Game order switch shows the game's own lists. Change, unbind or
+  reset them, then save. Saving is refused while
   `StarCitizen.exe` runs, and the old file is always copied aside first.
 * **Device order safety**: lists controllers in Windows (DirectInput) order
   with axis/button/hat counts, so the two identically named

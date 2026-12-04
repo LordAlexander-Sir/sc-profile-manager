@@ -263,3 +263,15 @@ def test_game_defaults_show_in_grey_for_untouched_actions(api):
     assert not new["custom"] and new["cells"] == {} and new["defaults"]
     fire = next(x for x in r["rows"] if x["id"] == "spaceship_weapons/v_attack1_group1")
     assert "mo1" in fire["defaults"]                       # mouse1 is the game default, not overridden
+
+
+def test_bindings_tree_layouts(api):
+    api.load_profile("layout_test_exported.xml")
+    for layout in ("grouped", "game"):
+        b = api.bindings(layout=layout)
+        assert b["layout"] == layout and b["tree"]
+        walk = lambda st: st["rows"] + [i for x in st["subs"] for i in walk(x)]  # noqa: E731
+        idx = [i for sec in b["tree"] for g in sec["groups"] for st in g["settings"] for i in walk(st)]
+        assert sorted(idx) == list(range(len(b["rows"])))       # every row placed once
+        assert all("kind" in r for r in b["rows"])
+    assert api.bindings()["tree"] is None                         # old callers get the plain rows
