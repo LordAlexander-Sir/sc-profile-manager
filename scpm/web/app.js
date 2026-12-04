@@ -134,6 +134,8 @@ async function pollStatus() {
     const r = await api.status();
     if (S.gameNames !== undefined && r.game_names !== S.gameNames && S.view === "bindings") loadBindings();   // game names arrived
     S.gameNames = r.game_names;
+    if (r.file_reloaded) { toast(`${r.file_reloaded.trim()} changed on disk (the game saves it when it closes), so it was reloaded.`, "ok"); loadBindings(); }
+    if (r.file_changed) toast(`${r.file_changed.trim()} changed on disk while you have unsaved edits. Revert to load the new version, or Save to keep yours.`, "err");
     const el = $("#game-status");
     el.style.color = r.game_running ? "var(--bad)" : "var(--ok)";
     $("b span:last-child", el).textContent = r.game_running ? "Star Citizen running" : "Game closed";

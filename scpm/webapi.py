@@ -265,11 +265,19 @@ class Api:
         out += [p.name for p in self._ch.exported_profiles()]
         return out
 
+    def _mtime(self) -> float:
+        try:
+            return self._prof.path.stat().st_mtime if self._prof else 0.0
+        except OSError:
+            return 0.0
+
     def _load_profile(self, label: str):
         self._prof, self._prof_label, self._changed = None, label, set()
+        self._prof_mtime, self._warned_mtime = 0.0, 0.0
         if label:
             try:
                 self._prof = Profile(self._profile_path(label))
+                self._prof_mtime = self._mtime()
             except Exception as e:  # noqa: BLE001
                 raise UserError(f"Could not read {label}: {e}") from e
 
@@ -316,8 +324,17 @@ class Api:
 
     @exposed
     def status(self):
-        return {"game_running": is_game_running(), "game_text": self._help.game_text_status,
-                "game_names": bool(self._help.text)}
+        out = {"game_running": is_game_running(), "game_text": self._help.game_text_status,
+               "game_names": bool(self._help.text), "file_reloaded": "", "file_changed": ""}
+        m = self._mtime()
+        if self._prof and m and m != self._prof_mtime:     # the game (or something else) rewrote the file
+            if not self._prof.dirty:
+                self._load_profile(self._prof_label)
+                out["file_reloaded"] = self._prof_label
+            elif m != self._warned_mtime:
+                self._warned_mtime = m
+                out["file_changed"] = self._prof_label
+        return out
 
     @exposed
     def set_channel(self, name: str):
@@ -469,6 +486,7 @@ class Api:
         prof = self._need_profile()
         p = ops.write_profile(self._settings, self._ch, prof)
         self._changed = set()
+        self._prof_mtime = self._mtime()
         hint = ("The game loads this file at launch." if prof.kind == "actionmaps" else
                 "In game: Options > Keybindings > Control Profiles, pick this profile to load it.")
         return {"message": f"Saved {p.name}. The previous version was backed up first. {hint}"}
