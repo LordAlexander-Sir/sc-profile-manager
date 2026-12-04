@@ -316,7 +316,8 @@ class Api:
 
     @exposed
     def status(self):
-        return {"game_running": is_game_running()}
+        return {"game_running": is_game_running(), "game_text": self._help.game_text_status,
+                "game_names": bool(self._help.text)}
 
     @exposed
     def set_channel(self, name: str):
@@ -417,7 +418,8 @@ class Api:
                          "id": "/".join(key), "cells": cells, "inputs": inputs, "changed": key in self._changed})
         all_cats = sorted({cat(k[0]) for k in keys}, key=category_order)
         return {"columns": cols, "rows": rows, "total": len(binds), "devices": self._device_names(),
-                "file": prof.path.name, "dirty": prof.dirty,
+                "file": prof.path.name, "dirty": prof.dirty, "game_names": bool(h.text),
+                "game_text": h.game_text_status,
                 "categories": [{"name": n, "count": counts.get(n, 0)} for n in all_cats]}
 
     @exposed

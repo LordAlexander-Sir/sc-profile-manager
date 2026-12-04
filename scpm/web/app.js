@@ -132,6 +132,8 @@ function renderChannels() {
 async function pollStatus() {
   try {
     const r = await api.status();
+    if (S.gameNames !== undefined && r.game_names !== S.gameNames && S.view === "bindings") loadBindings();   // game names arrived
+    S.gameNames = r.game_names;
     const el = $("#game-status");
     el.style.color = r.game_running ? "var(--bad)" : "var(--ok)";
     $("b span:last-child", el).textContent = r.game_running ? "Star Citizen running" : "Game closed";
@@ -225,6 +227,10 @@ async function loadBindings() {
   const devs = Object.entries(r.devices).map(([k, v]) => `${k} = ${v}`).join(", ");
   $("#bind-count").textContent = `${r.rows.length} of ${r.total} actions · ${r.file}` + (S.pressedOnly && S.filterInput ? ` · only ${S.filterInput.replace("_", " ")}` : "");
   $("#bind-count").title = devs;
+  S.gameNames = r.game_names;
+  const note = $("#names-note");
+  note.hidden = !!r.game_names;
+  note.textContent = r.game_names ? "" : `Action names are the app's own guesses until the game's names are loaded: ${r.game_text}`;
   lightRows();
   if (S.selKey && S.rowEls.has(S.selKey)) selectRow(S.selKey, false); else renderDetail();
 }
