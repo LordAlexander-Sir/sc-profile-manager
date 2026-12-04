@@ -382,6 +382,11 @@
       "summary": "Also list actions you have not changed, so you can bind them.",
       "details": "Needs a patch-check snapshot (Patch check tab) because that is where the full list of game actions comes from."
     },
+    "app.collapse_all": {
+      "title": "Collapse or expand all groups",
+      "summary": "Fold every group header shut, or open them all again. Click a single blue group header to fold just that one.",
+      "details": "The app remembers which groups you folded. Searching, or Pressed button only, shows everything that matches, even inside folded groups."
+    },
     "app.fix_stale": {
       "title": "Fix old bindings",
       "summary": "Apply what you picked for each old binding: move it to the action it most likely became, or delete it.",

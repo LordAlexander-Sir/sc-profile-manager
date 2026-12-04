@@ -189,6 +189,22 @@ function drawCats(cats) {
       <span>${esc(c.label || c.name)}</span><span class="n">${c.count}</span></button>`).join("");
   $$("button", el).forEach((b) => (b.onclick = () => { S.cat = b.dataset.cat; loadBindings(); }));
 }
+// collapsed group headers, remembered between runs
+const COLLAPSED = new Set((() => { try { return JSON.parse(localStorage.getItem("scpm.collapsed") || "[]"); } catch { return []; } })());
+function saveCollapsed() { try { localStorage.setItem("scpm.collapsed", JSON.stringify([...COLLAPSED])); } catch { /* ignore */ } }
+function setSect(group, shut) {
+  if (shut) COLLAPSED.add(group); else COLLAPSED.delete(group);
+  saveCollapsed();
+  $$(`#bind-table tr.sect`).forEach((tr) => { if (tr.dataset.sect === group) tr.classList.toggle("shut", shut); });
+  $$(`#bind-table tr[data-g]`).forEach((tr) => { if (tr.dataset.g === group) tr.classList.toggle("hide", shut); });
+  $("#collapse-all").textContent = COLLAPSED.size ? "Expand all" : "Collapse all";
+}
+$("#collapse-all").onclick = () => {
+  const groups = [...new Set(S.rows.map((r) => r.group))];
+  const shut = !COLLAPSED.size;
+  if (!shut) COLLAPSED.clear(); else groups.forEach((g) => COLLAPSED.add(g));
+  saveCollapsed(); loadBindings();
+};
 async function loadBindings() {
   let r = await run(() => api.bindings(S.query, S.unbound, S.ids, S.pressedOnly ? S.filterInput : "", S.cat, S.dev));
   if (!r) return;
@@ -205,19 +221,26 @@ async function loadBindings() {
   const head = r.columns.map((c) => `<th class="${c === S.dev ? "devcol" : ""}" title="${esc(r.devices[c] || "")}">${esc(DEV_NAMES[c] || c)}</th>`).join("");
   const span = r.columns.length + 1;
   let lastCat = "", lastSect = "";
+  const dupes = new Set(), seen = new Set();          // same name twice in one group: show the game ID too
+  r.rows.forEach((row) => { const k = row.group + "\x1f" + row.action; if (seen.has(k)) dupes.add(k); seen.add(k); });
+  const searching = !!(S.query || (S.pressedOnly && S.filterInput));
   const body = r.rows.map((row, i) => {
     let h = "";
     if (!S.cat && row.category !== lastCat) { h += `<tr class="cat"><td colspan="${span}">${esc(row.category)}</td></tr>`; lastSect = ""; }
-    if (row.group !== lastSect) h += `<tr class="sect"><td colspan="${span}">${esc(row.group)}</td></tr>`;
+    const shut = !searching && COLLAPSED.has(row.group);
+    if (row.group !== lastSect) h += `<tr class="sect ${shut ? "shut" : ""}" data-sect="${esc(row.group)}"><td colspan="${span}"><span class="chev" aria-hidden="true">▾</span>${esc(row.group)}<span class="n">${r.rows.filter((x) => x.group === row.group).length}</span></td></tr>`;
     lastCat = row.category; lastSect = row.group;
-    return h + `<tr data-i="${i}" class="${row.changed ? "changed" : ""}">
-      <td class="two" title="${esc(row.id)}"><b>${esc(row.action)}</b></td>
+    const dup = dupes.has(row.group + "\x1f" + row.action);
+    return h + `<tr data-i="${i}" data-g="${esc(row.group)}" class="${row.changed ? "changed" : ""} ${shut ? "hide" : ""}">
+      <td class="two" title="${esc(row.id)}"><b>${esc(row.action)}</b>${dup ? `<span class="mono">${esc(row.id)}</span>` : ""}</td>
       ${r.columns.map((c) => { const v = row.cells[c]; return `<td class="inp ${c === S.dev ? "devcol" : ""} ${v === "(unbound)" ? "unbound" : ""}" data-in="${v && v !== "(unbound)" ? esc(c + "_" + v) : ""}">${esc(v || "")}</td>`; }).join("")}
     </tr>`;
   }).join("");
   wrap.innerHTML = r.rows.length
     ? `<table class="tbl"><thead><tr><th>Action</th>${head}</tr></thead><tbody>${body}</tbody></table>`
     : `<div class="empty">Nothing here${S.dev ? ` is bound on ${esc(devLabel(S.dev))}` : ""}${S.query ? ` matches "${esc(S.query)}"` : ""}. Try All sections${S.dev ? " or All devices" : ""}.</div>`;
+  $$("tr.sect", wrap).forEach((tr) => (tr.onclick = () => setSect(tr.dataset.sect, !tr.classList.contains("shut"))));
+  $("#collapse-all").textContent = COLLAPSED.size ? "Expand all" : "Collapse all";
   S.rowEls = new Map(); S.inputRows = new Map();
   $$("tbody tr[data-i]", wrap).forEach((tr) => {
     const row = S.rows[+tr.dataset.i];
@@ -381,6 +404,7 @@ async function pollLive() {
       if (S.pressedOnly && S.filterInput !== r.last) { S.filterInput = r.last; loadBindings(); }
       else if (S.jump && S.view === "bindings") {
         const tr = S.inputRows.get(r.last)?.[0];
+        if (tr && tr.classList.contains("hide")) setSect(tr.dataset.g, false);
         if (tr) tr.scrollIntoView({ block: "nearest" });
         else if (n && r.new.length && (S.cat || S.dev)) {   // bound, but in another section: show all
           S.cat = ""; if (S.dev && !r.last.startsWith(S.dev + "_")) S.dev = "";
