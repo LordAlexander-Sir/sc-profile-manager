@@ -574,24 +574,57 @@ class Api:
         return {"folder": str(backup.channel_backup_root(self._settings.backups_dir, self._ch)),
                 "items": [{"path": str(b.path), "created": b.created.replace("T", " "), "label": b.label,
                            "build": b.manifest.get("build", ""), "auto": b.path.parent.name == backup.AUTO_DIR,
-                           "files": [Path(f).name for f in b.files]} for b in sets]}
+                           "files": [Path(f).name for f in b.files],
+                           "summary": backup.summary(b.files)} for b in sets]}
 
     @exposed
     def backup_now(self, label: str = ""):
         bs = backup.create_backup(self._settings.backups_dir, self._ch, label or "")
-        return {"message": f"Backed up {len(bs.files)} files."}
+        return {"message": f"Backed up {backup.summary(bs.files)}."}
 
-    @exposed
-    def restore(self, path: str):
+    def _backup_set(self, path: str) -> backup.BackupSet:
         sets = backup.list_backups(self._settings.backups_dir, self._ch, include_auto=True)
         bs = next((b for b in sets if str(b.path) == path), None)
         if not bs:
             raise UserError("That backup no longer exists.")
-        written = backup.restore_backup(self._settings.backups_dir, self._ch, bs,
-                                        keep_auto=self._settings.keep_auto_backups)
+        return bs
+
+    @exposed
+    def restore_preview(self, path: str):
+        """What is in a backup and how it compares with the game now, before restoring."""
+        return backup.restore_preview(self._ch, self._backup_set(path))
+
+    @exposed
+    def restore(self, path: str, choice: dict | None = None):
+        """choice: {"controls": bool, "settings": [names], "characters": [backup paths]}.
+        Without one, the recommended picks are used."""
+        bs = self._backup_set(path)
+        if choice is None:
+            written = backup.restore_backup(self._settings.backups_dir, self._ch, bs,
+                                            keep_auto=self._settings.keep_auto_backups)
+            self._reload_all()
+            return {"message": f"Restored {len(written)} files. Start the game; your bindings are in "
+                               "actionmaps.xml, and exported profiles appear under Control Profiles."}
+        try:
+            res = backup.restore_selected(self._settings.backups_dir, self._ch, bs,
+                                          controls=bool(choice.get("controls")),
+                                          settings=list(choice.get("settings") or []),
+                                          characters=list(choice.get("characters") or []),
+                                          keep_auto=self._settings.keep_auto_backups)
+        except FileNotFoundError as e:
+            raise UserError(str(e))
         self._reload_all()
-        return {"message": f"Restored {len(written)} files. Start the game; your bindings are in "
-                           "actionmaps.xml, and exported profiles appear under Control Profiles."}
+        parts = []
+        if res["controls"]:
+            parts.append(f"{res['controls']} controls file{'s' if res['controls'] != 1 else ''}")
+        if res["settings"]:
+            parts.append(f"{res['settings']} graphics/game setting{'s' if res['settings'] != 1 else ''}")
+        if res["characters"]:
+            parts.append(f"{res['characters']} character{'s' if res['characters'] != 1 else ''}")
+        if not parts:
+            return {"message": "Nothing was picked, so nothing changed."}
+        return {"message": "Restored " + ", ".join(parts) + ". What was there before was copied aside "
+                           "first (Show safety copies). Start the game to use them."}
 
     # ------------------------------------------------------------ devices
     @exposed

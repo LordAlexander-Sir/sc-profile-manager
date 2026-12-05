@@ -598,9 +598,9 @@ async function loadBackups() {
   $("#backup-folder").textContent = r.folder;
   backupSel = "";
   $("#restore-btn").disabled = true;
-  $("#backup-table").innerHTML = r.items.length ? `<table class="tbl"><thead><tr><th>Created</th><th>Label</th><th>Game build</th><th>Files</th></tr></thead><tbody>
+  $("#backup-table").innerHTML = r.items.length ? `<table class="tbl"><thead><tr><th>Created</th><th>Label</th><th>Game build</th><th>What's in it</th></tr></thead><tbody>
     ${r.items.map((b) => `<tr data-p="${esc(b.path)}"><td class="mono">${esc(b.created)}</td><td>${esc(b.label)} ${b.auto ? '<span class="pill">safety copy</span>' : ""}</td>
-      <td class="mono small">${esc(b.build)}</td><td class="small muted">${esc(b.files.join(", "))}</td></tr>`).join("")}</tbody></table>`
+      <td class="mono small">${esc(b.build)}</td><td class="small muted" title="${esc(b.files.join(", "))}">${esc(b.summary)}</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">No backups yet. Press Back up now.</div>`;
   $$("#backup-table tbody tr").forEach((tr) => (tr.onclick = () => {
     backupSel = tr.dataset.p; $$("#backup-table tbody tr").forEach((x) => x.classList.toggle("sel", x === tr)); $("#restore-btn").disabled = false;
@@ -611,10 +611,63 @@ $("#backup-btn").onclick = async () => {
   if (label === null) return;
   const r = await run(() => api.backup_now(label)); if (r) { toast(r.message, "ok"); loadBackups(); }
 };
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const SET_STATUS = { changed: ["acc", "differs"], removed: ["bad", "not in game now"], mismatch: ["bad", "different kind"] };
+function restoreBody(pv) {
+  const st = pv.settings;
+  const build = pv.same_build
+    ? `<span class="pill ok">Same game version as this backup</span>`
+    : `<p class="warn-box">This backup was made on game version <b>${esc(pv.build_backup || "unknown")}</b>; you are now on <b>${esc(pv.build_now)}</b>.
+       Controls and characters are copied as they are. Graphics and game settings are checked one by one against what the game has now, below.</p>`;
+  const ctl = pv.controls.length
+    ? `<label class="switch"><input type="checkbox" id="rs-controls" checked>Bindings and exported profiles (${plural(pv.controls.length, "file")})</label>`
+    : `<p class="muted small">No controls files in this backup.</p>`;
+  let set = `<p class="muted small">No graphics or game settings in this backup.</p>`;
+  if (st && !st.current_exists) {
+    set = `<p class="warn-box">The game has no settings file right now (normal after a USER folder wipe), so there is nothing to check your backup against.
+      Start Star Citizen once, get to the main menu, quit, then come back and restore. The game will have written this version's defaults, and the app will compare your old values with them.</p>`;
+  } else if (st) {
+    const n = (k) => st.rows.filter((r) => r.status === k).length;
+    const shown = st.rows.filter((r) => SET_STATUS[r.status]);
+    const counts = [n("changed") && `${n("changed")} differ from the game now (ticked)`,
+      n("removed") && `${n("removed")} the game no longer has (not ticked)`,
+      n("mismatch") && `${n("mismatch")} where the game now wants a different kind of value (not ticked)`,
+      `${n("same")} already the same`, n("new") && `${n("new")} new in this game version (kept as they are)`].filter(Boolean);
+    set = `<p class="small">${esc(counts.join(" · "))}</p>` + (shown.length
+      ? `<div class="toolbar"><button class="btn sm" id="rs-rec">Tick recommended</button><button class="btn sm" id="rs-none">Untick all</button></div>
+         <div class="table-wrap" style="max-height:260px"><table class="tbl"><thead><tr><th class="check"></th><th>Setting</th><th>Your backup</th><th>Game now</th><th></th></tr></thead><tbody>
+         ${shown.map((r) => `<tr title="${esc(r.note)}"><td class="check"><input type="checkbox" data-set="${esc(r.name)}" data-rec="${r.recommended ? 1 : ""}" ${r.recommended ? "checked" : ""}></td>
+           <td class="two"><b>${esc(r.label)}</b><span class="mono">${esc(r.name)}</span></td><td class="mono">${esc(r.backup ?? "")}</td>
+           <td class="mono">${r.current == null ? '<span class="muted">(none)</span>' : esc(r.current)}</td>
+           <td><span class="pill ${SET_STATUS[r.status][0]}">${SET_STATUS[r.status][1]}</span></td></tr>`).join("")}</tbody></table></div>
+         <p class="muted small">Only ticked values are changed, inside the file the game wrote itself. Hover a row to see why it is or isn't ticked.</p>`
+      : `<p class="muted small">Your settings already match the game. Nothing to restore here.</p>`);
+  }
+  const CH = { missing: ["acc", "not in game now"], different: ["", "the game has a different version"], same: ["ok", "already there"] };
+  const chars = pv.characters.length
+    ? pv.characters.map((c) => `<label class="switch"><input type="checkbox" data-chr="${esc(c.rel)}" ${c.recommended ? "checked" : ""} ${c.status === "same" ? "disabled" : ""}>
+        ${esc(c.name)} <span class="pill ${CH[c.status][0]}">${CH[c.status][1]}</span></label>`).join("")
+    : `<p class="muted small">No custom characters in this backup.</p>`;
+  return `${build}<h3>Controls</h3>${ctl}<h3>Graphics and game settings</h3>${set}<h3>Custom characters</h3>${chars}
+    <p class="muted small">Everything that is about to be replaced is copied aside first, so a restore can be undone. Close the game before restoring.</p>`;
+}
 $("#restore-btn").onclick = async () => {
   if (!backupSel) return;
-  if (!(await confirmBox("Restore backup", `Restore this backup into ${S.app.client_dir}?\n\nYour current files are copied aside first.`, "Restore"))) return;
-  const r = await run(() => api.restore(backupSel));
+  const pv = await run(() => api.restore_preview(backupSel));
+  if (!pv) return;
+  const choice = await modal({ title: "Restore backup", wide: true, body: restoreBody(pv),
+    onOpen: (c) => {
+      const boxes = () => $$("[data-set]", c.el);
+      const rec = $("#rs-rec", c.el), none = $("#rs-none", c.el);
+      if (rec) rec.onclick = () => boxes().forEach((b) => (b.checked = !!b.dataset.rec));
+      if (none) none.onclick = () => boxes().forEach((b) => (b.checked = false));
+    },
+    buttons: [{ label: "Cancel", value: null }, { label: "Restore ticked", primary: true, click: (c) => ({
+      controls: !!$("#rs-controls", c.el)?.checked,
+      settings: $$("[data-set]", c.el).filter((b) => b.checked).map((b) => b.dataset.set),
+      characters: $$("[data-chr]", c.el).filter((b) => b.checked).map((b) => b.dataset.chr) }) }] });
+  if (!choice) return;
+  const r = await run(() => api.restore(backupSel, choice));
   if (r) { await alertBox("Restored", r.message); S.app = await api.load_profile(S.app.profile); renderProfiles(); loadBindings(); loadBackups(); }
 };
 $("#backup-folder-btn").onclick = () => run(() => api.open_folder("backups"));

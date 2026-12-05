@@ -435,13 +435,13 @@
     },
     "app.backup_now": {
       "title": "Back up now",
-      "summary": "Copy your bindings and exported profiles to the backups folder, with an optional label.",
+      "summary": "Copy your bindings, exported profiles, graphics and game settings, and custom characters to the backups folder, with an optional label.",
       "details": "Backups live outside the game's USER folder, so they survive a USER wipe or a reinstall."
     },
     "app.restore": {
       "title": "Restore selected",
-      "summary": "Put the files from the selected backup back into the game.",
-      "details": "Your current files are copied aside first, so a restore can itself be undone. Close the game before restoring."
+      "summary": "Pick what to put back from the selected backup: controls, graphics and game settings, characters.",
+      "details": "Graphics and game settings are checked one by one against the settings the game has now, so an old value is never forced into a newer game version: settings the game no longer has, or that now take a different kind of value, are left out unless you tick them. After a USER folder wipe, start the game once to the main menu first so it writes its new defaults to compare with. Your current files are copied aside first, so a restore can itself be undone. Close the game before restoring."
     },
     "app.safety_copies": {
       "title": "Show safety copies",
@@ -595,7 +595,7 @@
       "summary": "See and change what every key, button and axis does, with a plain-language description of each action."
     },
     "tab.backups": {
-      "summary": "Back up and restore your bindings so a USER folder wipe costs you nothing."
+      "summary": "Back up and restore your bindings, graphics settings and characters so a USER folder wipe costs you nothing."
     },
     "tab.devices": {
       "summary": "Tell your sticks apart and fix the js1/js2/js3 order when Windows shuffles them."

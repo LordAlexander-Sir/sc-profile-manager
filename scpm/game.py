@@ -53,6 +53,21 @@ class GameChannel:
         return self.profile_dir / "attributes.xml"
 
     @property
+    def characters_dir(self) -> Path:
+        """Saved looks from the character creator (.chf files)."""
+        c = self.client_dir
+        for cand in (c / "CustomCharacters", c / "customcharacters"):
+            if cand.exists():
+                return cand
+        return c / "CustomCharacters"
+
+    def custom_characters(self) -> list[Path]:
+        d = self.characters_dir
+        if not d.exists():
+            return []
+        return sorted(p for p in d.iterdir() if p.is_file())
+
+    @property
     def data_p4k(self) -> Path:
         return self.root / "Data.p4k"
 
