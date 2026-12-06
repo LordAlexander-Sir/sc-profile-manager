@@ -858,7 +858,7 @@ function drawGameLog(r) {
   $("#glog-body").innerHTML = `<div class="toolbar">${pill}<span>${esc(r.message)}</span></div>
     ${r.game_running ? `<p class="small muted" style="margin:6px 0 0">Star Citizen is running: the log is still being written, so read it again after you reach the main menu.</p>` : ""}
     ${fix}${rows}
-    <p class="small muted" style="margin:10px 0 0">${esc(r.how || "")} Expected halves: ${esc(r.expected_source)}. ${r.lines} joystick line(s) in the log${r.dump ? ", device dump found" : "; no i_DumpDeviceInformation output yet"}. Use Copy report to share exactly what the log says.</p>`;
+    <p class="small muted" style="margin:10px 0 0">${esc(r.how || "")} Expected halves: ${esc(r.expected_source)}. ${r.lines} joystick line(s) in the log${r.dump ? ", device dump found" : ""}. Use Copy report to share exactly what the log says.</p>`;
   const cc = $("#glog-copy-cmd"); if (cc) cc.onclick = () => { navigator.clipboard?.writeText(r.fix.command); toast("Copied. Paste it in the game console.", "ok"); };
   const sw = $("#glog-swap"); if (sw) sw.onclick = () => glogSwap(r.fix.a, r.fix.b);
 }
