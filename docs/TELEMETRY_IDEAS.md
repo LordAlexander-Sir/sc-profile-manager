@@ -184,8 +184,10 @@ the axis by itself.
   `server.game.telemetry.enabled` lines in PTU `user.cfg` and the game at the
   menu, `netstat -ano | findstr 2942` showed nothing listening. The same
   day's Game.logs list only CIG's remote gRPC services, no local server.
-  Not yet tried: the `GRPC_CLIENT_SERVER_ENABLED=true` env var before starting
-  the launcher (the way that worked on LIVE 4.10.3), and LIVE itself.
+  Also tried the same day: `setx GRPC_CLIENT_SERVER_ENABLED true`, RSI
+  Launcher fully restarted, game in a ship in the PU: still nothing on 2942.
+  So neither switch turns it on in this build. Not yet tried: LIVE itself
+  (to confirm the method still works there), and later 5.0 builds.
 * What do location ids look like?
 * What does swapping the tracked contract write to the log and the feed?
 * Do `current_objective.text` and `contract_id` match the log's wording and MissionId?
