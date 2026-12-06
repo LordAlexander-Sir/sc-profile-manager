@@ -105,7 +105,7 @@ function show(view) {
   $$(".nav-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
   ({ backups: loadBackups, devices: loadDevicesView, vkb: loadVkb, tuning: loadTuning, test: () => drawTest(true),
-     patch: loadPatch, mods: () => loadMods(false), settings: loadSettings })[view]?.();
+     patch: loadPatch, mods: () => { loadVjoy(); loadMods(false); }, settings: loadSettings })[view]?.();
 }
 $$(".nav-item[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 
@@ -965,6 +965,100 @@ $("#patch-renames").onclick = async () => {
   const r = await run(() => api.apply_renames()); if (!r) return;
   toast(r.message, "ok"); if (r.moved) { await loadBindings(); show("bindings"); }
 };
+
+// ------------------------------------------------------------------ add-ons: vJoy
+const VJ_STATE = {
+  none: ["", "Not installed"], ok: ["ok", "Installed"], old: ["warn", "Old version"], several: ["warn", "More than one installed"],
+  broken: ["bad", "Installed, not working"], not_windows: ["", "Needs Windows"],
+};
+function vjStep(n, title, text, state, btn = "") {
+  return `<div class="vj-step ${state}"><span class="n">${state === "done" ? "✓ " : ""}Step ${n}</span><b>${esc(title)}</b><p>${text}</p>${btn}</div>`;
+}
+async function loadVjoy() {
+  const r = await run(() => api.vjoy_status()); if (!r) return;
+  S.vjoy = r;
+  const [cls, label] = VJ_STATE[r.state] || ["", r.state];
+  const pin = r.pinned, inst = r.installs || [], devs = r.devices || [];
+  const old = inst.find((i) => i.outdated);
+  const installed = ["ok", "broken", "several", "old"].includes(r.state) && !old;
+  const notes = [];
+  const btn = (act, text, primary = false, extra = "") => `<button class="btn sm ${primary ? "primary" : ""}" data-vact="${act}" ${extra}>${esc(text)}</button>`;
+
+  // step 1: install
+  let s1;
+  if (r.state === "not_windows") s1 = vjStep(1, "Install vJoy", "vJoy is a Windows driver. Run the app on your gaming PC.", "");
+  else if (r.state === "none") s1 = vjStep(1, "Install vJoy " + pin.version, "Downloads the signed Windows 10/11 build from GitHub, checks it is the exact file expected, and runs it. Windows asks you to allow it once.", "now", btn("install", "Install vJoy", true, 'data-help="vjoy.install"'));
+  else if (old) s1 = vjStep(1, `Replace old vJoy ${old.version}`, `Old builds often fail on Windows 11. Remove it, restart Windows, then come back and install ${pin.version}.`, "now",
+    btn("uninstall", "Remove old vJoy", true, `data-ver="${esc(old.version)}" data-help="vjoy.uninstall"`));
+  else s1 = vjStep(1, "vJoy " + (r.version || ""), `Installed${inst[0] && inst[0].publisher ? " (" + esc(inst[0].publisher) + ")" : ""}.`, "done");
+
+  // step 2: device
+  let s2;
+  if (!installed) s2 = vjStep(2, "Make a virtual joystick", "After the install: one vJoy device with 8 axes and 64 buttons.", "");
+  else if (!devs.length) s2 = vjStep(2, "Make a virtual joystick", "vJoy has no device yet. This makes device 1 with 8 axes (room for sliders) and 64 buttons. Windows asks you to allow it.", r.dll_error ? "" : "now", btn("setup", "Make device 1", !r.dll_error, 'data-help="vjoy.setup"'));
+  else s2 = vjStep(2, plural(devs.length, "virtual joystick"), devs.map((d) => `Device ${d.id}: ${d.axes.length} axes, ${d.buttons} buttons, ${esc(d.status)}`).join("<br>"), "done");
+
+  // step 3: test
+  const dev1 = devs[0];
+  const s3 = vjStep(3, "Test it", dev1 ? `Sweeps each axis of device ${dev1.id} and presses button 1, then puts it back to rest. Opens Controller test so you can watch.` : "Needs a vJoy device first.",
+    dev1 ? "now" : "", dev1 ? btn("test", "Test device " + dev1.id, false, `data-id="${dev1.id}" data-help="vjoy.test"`) : "");
+
+  // step 4: Star Citizen slot
+  const seen = (r.slots && r.slots.seen) || [];
+  const warn = r.slots && r.slots.warning;
+  const s4 = vjStep(4, "Star Citizen slot", seen.length
+    ? seen.map((x) => `Windows sees <b>${esc(x.name)}</b>; Star Citizen should make it <b>js${esc(x.slot == null ? "?" : x.slot)}</b>.`).join("<br>") +
+      (warn ? `<br><span style="color:var(--warn)">${esc(warn)}</span>` : " Your own sticks keep their js numbers.")
+    : "Once a device exists, this shows which js number the game should give it, so your sticks keep theirs.", seen.length && !warn ? "done" : "");
+
+  if (r.dll_error) notes.push(`<p class="mod-note bad">${esc(r.dll_error)}</p>`);
+  if (r.enabled === false) notes.push(`<p class="mod-note bad">vJoy is installed but switched off. Open Configure vJoy from the Start menu and tick Enable vJoy.</p>`);
+  if (r.versions && !r.versions.match) notes.push(`<p class="mod-note">vJoy's driver (${esc(r.versions.driver)}) and DLL (${esc(r.versions.dll)}) are different versions. Reinstalling vJoy usually fixes this.</p>`);
+  if (r.state === "broken" && !r.dll_error && r.enabled !== false) notes.push(`<p class="mod-note bad">The vJoy driver is not loaded. Restart Windows; if that does not help, remove vJoy in Settings &gt; Apps and install it again here.</p>`);
+  if (r.state === "several") notes.push(`<p class="mod-note">Windows lists more than one vJoy: ${inst.map((i) => esc(i.name + " " + i.version)).join(", ")}. Keep one.</p>`);
+  if (r.game_running) notes.push(`<p class="mod-note">Star Citizen is running. Close it before installing or testing.</p>`);
+
+  $("#vjoy-card").innerHTML = `
+    <div class="mod-top"><h2>vJoy</h2><span class="muted small">by Shaul Eizikovich, Windows 10/11 build signed by BrunnerInnovation</span>
+      <span class="pill ${cls}">${esc(label)}</span><button class="linkish" data-url="${esc(pin.page)}">GitHub page</button></div>
+    <p class="mod-about">Lets a program act as a joystick. Star Citizen sees it like a real stick, so you can bind its buttons and sliders in game. Joystick Gremlin, or later a touch panel from this app, feeds it. The app never changes your VKB sticks.</p>
+    <div class="vj-steps">${s1}${s2}${s3}${s4}</div>
+    ${notes.join("")}`;
+  $$("#vjoy-card [data-url]").forEach((b) => (b.onclick = () => run(() => api.open_url(b.dataset.url))));
+  $$("#vjoy-card [data-vact]").forEach((b) => (b.onclick = () => vjoyAction(b.dataset.vact, b)));
+  applyHelpTitles();
+}
+async function vjoyAction(act, btn) {
+  const pin = S.vjoy.pinned;
+  if (act === "install" && !(await confirmBox(`Install vJoy ${pin.version}`,
+    `Downloads ${pin.name} from GitHub (about 5 MB), checks it byte for byte against the copy this app was made with, and runs it. ` +
+    "Windows will ask whether to allow it: press Yes. A small progress window shows while the driver goes in. Close Star Citizen first.", "Install"))) return;
+  if (act === "uninstall" && !(await confirmBox("Remove old vJoy", `Runs the uninstaller of vJoy ${btn.dataset.ver}. Windows asks whether to allow it. ` +
+    "Anything that uses vJoy (Joystick Gremlin profiles) stops working until the new one is in. Restart Windows afterwards.", "Remove"))) return;
+  if (act === "setup" && !(await confirmBox("Make vJoy device 1", "Runs vJoy's own vJoyConfig to make device 1 with 8 axes and 64 buttons. Windows asks whether to allow it.", "Make device"))) return;
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = { install: "Installing…", uninstall: "Removing…", setup: "Working…", test: "Moving…" }[act] || label;
+  let r;
+  if (act === "test") {
+    const p = run(() => api.vjoy_test(+btn.dataset.id));
+    setTimeout(async () => {              // watch it move on Controller test
+      try {
+        const d = await api.devices(); S.devices = d.items;
+        const v = d.items.find((x) => x.name.toLowerCase().includes("vjoy")); if (v) S.testGuid = v.guid;
+      } catch { /* ignore */ }
+      $("#test-auto").checked = false; show("test");
+    }, 400);
+    r = await p;
+  } else {
+    const calls = { install: () => api.vjoy_install(), uninstall: () => api.vjoy_uninstall(btn.dataset.ver), setup: () => api.vjoy_setup(1) };
+    r = await run(calls[act]);
+  }
+  btn.disabled = false; btn.textContent = label;
+  if (r) toast(r.message, "ok");
+  if (act !== "test") loadVjoy();
+}
+$("#vjoy-refresh").onclick = () => loadVjoy();
 
 // ------------------------------------------------------------------ mods
 const MOD_STATE = {
