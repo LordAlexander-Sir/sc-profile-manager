@@ -20,7 +20,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import __version__, backup, channelcopy, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vjoy, vkb, vkbread
+from . import __version__, backup, channelcopy, defaults, devices, gamelog, gametext, grouping, hidinfo, live, mods, ops, vjoy, vkb, vkbread
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
@@ -824,6 +824,65 @@ class Api:
         n = ops.apply_device_fix(self._settings, self._ch, prof, m)
         self._load_profile(self._prof_label)
         return {"message": f"Updated {n} bindings."}
+
+    # ------------------------------------------------------------ Game.log check
+    def _game_pins(self) -> dict[int, str]:
+        """{slot: product name} the game wrote into actionmaps.xml."""
+        try:
+            prof = Profile(self._ch.actionmaps) if self._ch.actionmaps.exists() else None
+        except Exception:
+            prof = None
+        if not prof:
+            return {}
+        return {d["instance"]: d["name"] for d in prof.devices() if d["type"] == "joystick" and d["name"]}
+
+    def _expected_halves(self, pins: dict[int, str], halves: dict[str, str]) -> tuple[dict[int, str], str]:
+        """{slot: 'half A'} the bindings in actionmaps.xml were made for, and where that came from."""
+        rs = devices.RoleStore.load(self._settings.roles_file)
+        saved = rs.profiles.get(self._ch.actionmaps.name, {})
+        out: dict[int, str] = {}
+        for slot, role in saved.items():
+            for d in self._devs:
+                if d.instance_guid in halves and rs.role_of(d) == role:
+                    out[int(slot)] = halves[d.instance_guid]
+                    break
+        # only trust the roles if they name every identical-name slot
+        groups: dict[str, list[int]] = {}
+        for s, n in pins.items():
+            groups.setdefault(n.strip().lower(), []).append(s)
+        dup = sorted(s for g in groups.values() if len(g) > 1 for s in g)
+        if dup and all(s in out for s in dup) and len({out[s] for s in dup}) == len(dup):
+            return {s: out[s] for s in dup}, "slot roles on this page"
+        fallback = {}
+        for g in groups.values():
+            if len(g) > 1:
+                for i, s in enumerate(sorted(g)):
+                    fallback[s] = f"half {chr(ord('A') + i)}"
+        return fallback, "default: half A on the lower slot"
+
+    @exposed
+    def gamelog_files(self):
+        files = gamelog.log_files(self._ch.root)
+        return {"channel": self._ch.name, "folder": str(self._ch.root),
+                "items": [{"path": str(p), "name": p.name if p.name == "Game.log" else "logbackups\\" + p.name,
+                           "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime))}
+                          for p in files]}
+
+    @exposed
+    def gamelog_check(self, path: str = ""):
+        p = Path(path) if path else self._ch.root / "Game.log"
+        pins = self._game_pins()
+        known = sorted(set(pins.values()) | {d.name for d in self._devs} | {"vJoy Device"})
+        gl = gamelog.read(p, known)
+        halves = vkb.half_labels(self._devs)
+        expected, source = self._expected_halves(pins, halves)
+        res = gamelog.analyse(gl, pins, self._devs, halves, expected)
+        return {"channel": self._ch.name, "file": str(p),
+                "modified": f"{gl.modified:%Y-%m-%d %H:%M}" if gl.modified else "",
+                "game_running": is_game_running(), "expected_source": source,
+                "header": gl.header, "lines": len(gl.joysticks), "dump": len(gl.dump),
+                "report": gamelog.report_text(self._ch.name, gl, res, pins, self._devs, halves, expected),
+                **res}
 
     # ------------------------------------------------------------ live input
     @exposed

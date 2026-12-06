@@ -468,6 +468,24 @@
       "title": "Save slot roles",
       "summary": "Record which physical device each js slot in this profile was made for."
     },
+    "app.gamelog_read": {
+      "title": "Read Game.log",
+      "summary": "See which controller Star Citizen really put on js1, js2, js3 in its last session, and whether the two L THQ halves came up the other way round.",
+      "details": "The game writes the controllers it found into Game.log in the channel folder (LIVE or PTU) each time it starts. Older sessions are in the logbackups folder; pick one in the list. Your two 'L THQ' entries share one name, so the game can put either one on js2. This compares what it did with what your bindings in actionmaps.xml were made for (your slot roles below, or half A on the lower slot)."
+    },
+    "app.gamelog_watch": {
+      "title": "Re-read every 10 seconds",
+      "summary": "Keep reading Game.log while the game starts, so you see the result as soon as it has found your controllers."
+    },
+    "app.gamelog_report": {
+      "title": "Copy report",
+      "summary": "Everything the check used, as text: the joystick lines from the log, the pins in actionmaps.xml, Windows order and the result. Paste it into the chat to have it checked."
+    },
+    "app.gamelog_swap": {
+      "title": "Swap the two halves' bindings",
+      "summary": "Move the bindings between the two L THQ slots in actionmaps.xml, for when the game picks the other order every session. You see the full list first and the file is backed up.",
+      "details": "For a one-off flip the console command pp_resortdevices is the better fix, because it changes nothing in your files. Close the game before swapping: it rewrites actionmaps.xml when it exits."
+    },
     "app.check_order": {
       "title": "Check order and fix profile",
       "summary": "Compare your devices' current order with what this profile expects, and renumber the profile if they differ.",

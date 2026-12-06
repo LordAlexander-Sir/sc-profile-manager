@@ -82,6 +82,15 @@
         <div class="titles"><h1>Devices</h1><span class="sub">Controllers in Windows order, and which device each js slot means</span></div>
         <button class="btn" id="dev-refresh" data-help="app.refresh_devices">Refresh</button>
       </div>
+      <div class="card" id="glog-card">
+        <div class="card-head"><h2>What the game actually used (Game.log)</h2>
+          <select class="field" id="glog-file" aria-label="Log file" style="max-width:320px"></select>
+          <label class="switch small" data-help="app.gamelog_watch"><input type="checkbox" id="glog-watch">Re-read every 10 s</label>
+          <button class="btn sm" id="glog-read" data-help="app.gamelog_read">Read log</button>
+          <button class="btn sm" id="glog-report" data-help="app.gamelog_report">Copy report</button>
+        </div>
+        <div class="card-pad" id="glog-body"><p class="muted" style="margin:0">Reading…</p></div>
+      </div>
       <div class="card">
         <div class="card-head"><h2>1. Controllers connected now</h2><span class="muted small" id="dev-msg"></span></div>
         <div class="table-wrap" id="dev-table"></div>
