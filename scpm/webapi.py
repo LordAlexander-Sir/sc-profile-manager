@@ -20,7 +20,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vjoy, vkb, vkbread
+from . import __version__, backup, channelcopy, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vjoy, vkb, vkbread
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
@@ -649,6 +649,72 @@ class Api:
             return {"message": "Nothing was picked, so nothing changed."}
         return {"message": "Restored " + ", ".join(parts) + ". What was there before was copied aside "
                            "first (Show safety copies). Start the game to use them."}
+
+    # ------------------------------------------------------------ copy between channels
+    def _other_channel(self, name: str):
+        ch = next((c for c in find_channels(self._settings.install_dir) if c.name.upper() == (name or "").upper()), None)
+        if not ch or ch.root == self._ch.root:
+            raise UserError(f"No other channel called {name} was found next to {self._ch.name}.")
+        return ch
+
+    @exposed
+    def copy_sources(self):
+        """The channel shown now, and the other installed channels that have controls to copy from."""
+        others = [channelcopy.channel_info(c) for c in find_channels(self._settings.install_dir)
+                  if c.root != self._ch.root and backup.collect_sources(c)]
+        return {"target": channelcopy.channel_info(self._ch), "sources": others}
+
+    @exposed
+    def copy_preview(self, source: str):
+        """What copying <source> into the channel shown now would do."""
+        return channelcopy.preview(self._settings.defaults_dir, self._other_channel(source), self._ch)
+
+    @exposed
+    def copy_scan_target(self, source: str):
+        """Read the shown channel's actions from its Data.p4k (the patch check), then preview again."""
+        src = self._other_channel(source)
+        try:
+            self._run_patch()
+        except Exception as e:  # noqa: BLE001
+            raise UserError(f"Could not read {self._ch.name}'s game files: {e}\n\nThe copy still works; "
+                            "old bindings are just not checked first.") from e
+        return channelcopy.preview(self._settings.defaults_dir, src, self._ch)
+
+    @exposed
+    def copy_from(self, source: str, choice: dict):
+        """choice: {"controls": [paths], "settings": [names], "characters": [paths], "fix_renamed": bool}"""
+        src = self._other_channel(source)
+        if self._prof and self._prof.dirty:
+            raise UserError("You have unsaved binding changes in this channel. Save or revert them first.")
+        try:
+            res = channelcopy.copy_selected(self._settings.backups_dir, self._settings.defaults_dir, src, self._ch,
+                                            controls=list(choice.get("controls") or []),
+                                            settings=list(choice.get("settings") or []),
+                                            characters=list(choice.get("characters") or []),
+                                            fix_renamed=bool(choice.get("fix_renamed", True)),
+                                            keep_auto=self._settings.keep_auto_backups)
+        except FileNotFoundError as e:
+            raise UserError(str(e))
+        self._reload_all()
+        self._restart_live()
+        parts = []
+        if res["controls"]:
+            parts.append(f"{res['controls']} controls file{'s' if res['controls'] != 1 else ''}")
+        if res["settings"]:
+            parts.append(f"{res['settings']} graphics/game setting{'s' if res['settings'] != 1 else ''}")
+        if res["characters"]:
+            parts.append(f"{res['characters']} character{'s' if res['characters'] != 1 else ''}")
+        if not parts:
+            return {**self._app_state(), "message": "Nothing was picked, so nothing changed."}
+        msg = f"Copied {', '.join(parts)} from {src.name} to {self._ch.name}."
+        if res["moved"]:
+            msg += f" Moved {res['moved']} binding{'s' if res['moved'] != 1 else ''} onto actions {self._ch.name} renamed."
+        if res["left"]:
+            msg += (f" {res['left']} binding{'s' if res['left'] != 1 else ''} point at actions {self._ch.name} "
+                    "doesn't have; the Patch check page lists them.")
+        if res["safety"]:
+            msg += f" What {self._ch.name} had before is in its safety copies on the Backups page."
+        return {**self._app_state(), "message": msg, "left": res["left"]}
 
     # ------------------------------------------------------------ devices
     @exposed
