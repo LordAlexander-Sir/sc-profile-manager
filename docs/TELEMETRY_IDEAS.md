@@ -179,7 +179,13 @@ the axis by itself.
 5. Recorder, Computer voice, vJoy sliders.
 
 ## 5. Things to test in game (5.0 PTU / LIVE)
-* Is the feed on in this build?
+* Is the feed on in this build? **PTU 5.0.203.55743 (build 13359551), tested
+  2026-12-06: no.** With the three `grpc.client.server.*` /
+  `server.game.telemetry.enabled` lines in PTU `user.cfg` and the game at the
+  menu, `netstat -ano | findstr 2942` showed nothing listening. The same
+  day's Game.logs list only CIG's remote gRPC services, no local server.
+  Not yet tried: the `GRPC_CLIENT_SERVER_ENABLED=true` env var before starting
+  the launcher (the way that worked on LIVE 4.10.3), and LIVE itself.
 * What do location ids look like?
 * What does swapping the tracked contract write to the log and the feed?
 * Do `current_objective.text` and `contract_id` match the log's wording and MissionId?
