@@ -59,6 +59,7 @@ class Settings:
     keep_auto_backups: int = 30
     vkbdevcfg_path: str = ""      # optional: path to VKBDevCfg-C.exe (found automatically otherwise)
     vkb_stick_read: bool = False  # experimental: allow reading VKB settings straight off the sticks
+    mods_check_on_start: bool = True  # ask GitHub for newer community packs (only when one is installed)
 
     # ---- persistence -------------------------------------------------
     @classmethod

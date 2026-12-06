@@ -1,0 +1,16 @@
+{
+  "_about": "Community packs the Mods page offers. Each one is a GitHub release zip holding Data/Localization/... and optionally a user.cfg. tags: which release tag each game channel uses (none = the newest release). Your own additions go in Documents\\SC Profile Manager\\Mods\\mods.json.",
+  "mods": [
+    {
+      "id": "starstrings",
+      "name": "StarStrings",
+      "author": "MrKraken",
+      "repo": "MrKraken/StarStrings",
+      "url": "https://github.com/MrKraken/StarStrings",
+      "about": "English text with extra information: blueprint pools and [BP] tags on contracts, reputation and cooldowns, component size and grade in item names, missile type prefixes, shorter mining labels. Needs the new file after every game patch.",
+      "tags": {"LIVE": "latest", "PTU": "latest-ptu"},
+      "asset": {"LIVE": "StarStrings-LIVE.zip", "PTU": "StarStrings-PTU.zip"},
+      "ptu_note": "The author does not recommend it on PTU: each new PTU build adds text, so contracts can show blank until the pack catches up."
+    }
+  ]
+}

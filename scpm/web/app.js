@@ -105,7 +105,7 @@ function show(view) {
   $$(".nav-item[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
   ({ backups: loadBackups, devices: loadDevicesView, vkb: loadVkb, tuning: loadTuning, test: () => drawTest(true),
-     patch: loadPatch, settings: loadSettings })[view]?.();
+     patch: loadPatch, mods: () => loadMods(false), settings: loadSettings })[view]?.();
 }
 $$(".nav-item[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 
@@ -966,6 +966,86 @@ $("#patch-renames").onclick = async () => {
   toast(r.message, "ok"); if (r.moved) { await loadBindings(); show("bindings"); }
 };
 
+// ------------------------------------------------------------------ mods
+const MOD_STATE = {
+  not_installed: ["", "Not installed"], ok: ["ok", "Installed"], missing: ["bad", "Files missing"], changed: ["warn", "Changed outside the app"],
+};
+function modCard(m, gb) {
+  const inst = m.installed;
+  let [cls, label] = MOD_STATE[m.state] || ["", m.state];
+  if (m.update) [cls, label] = ["acc", "Update available"];
+  const fact = (k, v, title = "") => `<div><div class="muted small">${esc(k)}</div><b class="${title ? "mono" : ""}" title="${esc(title)}">${esc(v || "-")}</b></div>`;
+  const gameB = gb.change ? `${gb.branch} · ${gb.change}` : (gb.version || "");
+  const notes = [];
+  if (m.ptu && m.ptu_note) notes.push(`<p class="mod-note">${esc(m.ptu_note)}</p>`);
+  if (inst && m.build_match === false) notes.push(`<p class="mod-note">Made for a different game build than the one installed. If text is blank in game, check for updates.</p>`);
+  for (const p of m.problems || []) notes.push(`<p class="mod-note bad">${esc(p)}</p>`);
+  if (m.error) notes.push(`<p class="mod-note bad">${esc(m.error)}</p>`);
+  const canInstall = !inst || m.update || m.state === "missing" || m.state === "changed";
+  return `<div class="card card-pad mod-card" data-mod="${esc(m.id)}">
+    <div class="mod-top"><h2>${esc(m.name)}</h2><span class="muted small">by ${esc(m.author || "?")}</span>
+      <span class="pill ${cls}">${esc(label)}</span><button class="linkish" data-url="${esc(m.url)}">GitHub page</button><span class="spacer" style="flex-grow:1"></span>
+      ${m.user && !inst ? `<button class="btn sm" data-mact="forget">Take off list</button>` : ""}
+      ${inst ? `<button class="btn sm danger" data-mact="remove" data-help="mods.remove">Remove</button>` : ""}
+      ${m.cached && (m.state === "missing" || m.state === "changed" || !inst) ? `<button class="btn sm" data-mact="reinstall" data-help="mods.reinstall">Reinstall</button>` : ""}
+      ${canInstall ? `<button class="btn sm primary" data-mact="install" data-help="mods.install">${inst ? (m.update ? "Update" : "Download again") : "Install"}</button>` : ""}
+    </div>
+    <p class="mod-about">${esc(m.about)}</p>
+    <div class="mod-facts">
+      ${fact("Installed", inst ? inst.label : "")}
+      ${fact("Newest on GitHub", m.latest ? m.latest.label : "Press Check for updates")}
+      ${fact("Made for game build", m.made_for, m.made_for)}
+      ${fact("Your game build", gameB, gameB)}
+    </div>
+    ${notes.join("")}
+  </div>`;
+}
+async function loadMods(check) {
+  if (check) $("#mods-check").disabled = true;
+  const r = await run(() => api.mods_list(!!check));
+  $("#mods-check").disabled = false;
+  if (!r) return;
+  S.mods = r;
+  $("#mods-sub").textContent = `Community text packs for ${r.channel}, kept up to date after every patch`;
+  $("#mods-list").innerHTML = r.items.map((m) => modCard(m, r.game_build)).join("") || `<div class="empty">No packs on the list.</div>`;
+  $$("#mods-list [data-url]").forEach((b) => (b.onclick = () => run(() => api.open_url(b.dataset.url))));
+  $$("#mods-list [data-mact]").forEach((b) => (b.onclick = () => modAction(b.closest("[data-mod]").dataset.mod, b.dataset.mact, b)));
+  applyHelpTitles();
+  if (check) {
+    const ups = r.items.filter((m) => m.update).length, errs = r.items.filter((m) => m.error).length;
+    toast(errs ? "Could not check every pack. See the red notes." : ups ? `${plural(ups, "update")} available.` : "Everything installed is up to date.", errs ? "err" : "ok");
+  }
+}
+async function modAction(id, act, btn) {
+  const m = S.mods.items.find((x) => x.id === id); if (!m) return;
+  const ch = S.mods.channel;
+  if (act === "install") {
+    const extra = m.ptu && m.ptu_note ? " " + m.ptu_note : "";
+    const ok = await confirmBox(`${m.installed ? "Update" : "Install"} ${m.name} in ${ch}`,
+      `Downloads the newest ${m.name} from GitHub and puts its text files into ${S.mods.channel_dir}\\data\\Localization. ` +
+      `If the pack sets a language, that one line is added to user.cfg; the rest of your user.cfg stays as it is. ` +
+      `Anything already there that this app did not put there is copied aside first. Close the game before you go on.${extra}`, m.installed ? "Update" : "Install");
+    if (!ok) return;
+  } else if (act === "remove") {
+    if (!(await confirmBox(`Remove ${m.name} from ${ch}`, "Takes its files out of the game folder, puts back what was there before, and undoes its user.cfg line. The game goes back to its own text.", "Remove"))) return;
+  }
+  btn.disabled = true;
+  const call = { install: api.mods_install, reinstall: api.mods_reinstall, remove: api.mods_remove, forget: api.mods_forget }[act];
+  const r = await run(() => call(id));
+  btn.disabled = false;
+  if (r) { toast(r.message, "ok"); loadMods(false); }
+}
+$("#mods-check").onclick = () => loadMods(true);
+$("#mods-folder").onclick = () => run(() => api.open_folder("mods"));
+$("#mods-add").onclick = async () => {
+  const url = await promptBox("Add a text pack from GitHub", "Its GitHub page, e.g. https://github.com/MrKraken/StarStrings. It must publish a zip release with Data\\Localization inside.");
+  if (!url) return;
+  const r = await run(() => api.mods_add(url)); if (r) { toast(r.message, "ok"); loadMods(false); }
+};
+async function modsStartup() {
+  try { const r = await api.mods_startup(); for (const n of r.notes || []) toast(n, "ok"); } catch { /* optional */ }
+}
+
 // ------------------------------------------------------------------ settings
 async function loadSettings() {
   const r = await run(() => api.get_settings()); if (!r) return;
@@ -1021,6 +1101,7 @@ async function start() {
     return;
   }
   if (r.backed_up) toast("Your profiles changed since the last backup, so a new backup was made.", "ok");
+  modsStartup();
   if (r.patch_needed) startPatch(() => call("patch_check", false), true);
 }
 let started = false;
