@@ -626,7 +626,7 @@ function settingsSection(st, missing, from = "Your backup") {
     `${n("same")} already the same`, n("new") && `${n("new")} new in this game version (kept as they are)`].filter(Boolean);
   return `<p class="small">${esc(counts.join(" · "))}</p>` + (shown.length
     ? `<div class="toolbar"><button class="btn sm" id="rs-rec">Tick recommended</button><button class="btn sm" id="rs-none">Untick all</button></div>
-       <div class="table-wrap" style="max-height:260px"><table class="tbl"><thead><tr><th class="check"></th><th>Setting</th><th>${esc(from)}</th><th>Game now</th><th></th></tr></thead><tbody>
+       <div class="table-wrap" style="max-height:260px"><table class="tbl settings"><colgroup><col style="width:34px"><col><col style="width:22%"><col style="width:22%"><col style="width:120px"></colgroup><thead><tr><th class="check"></th><th>Setting</th><th>${esc(from)}</th><th>Game now</th><th></th></tr></thead><tbody>
        ${shown.map((r) => `<tr title="${esc(r.note)}"><td class="check"><input type="checkbox" data-set="${esc(r.name)}" data-rec="${r.recommended ? 1 : ""}" ${r.recommended ? "checked" : ""}></td>
          <td class="two"><b>${esc(r.label)}</b><span class="mono">${esc(r.name)}</span></td><td class="mono">${esc(r.backup ?? "")}</td>
          <td class="mono">${r.current == null ? '<span class="muted">(none)</span>' : esc(r.current)}</td>
@@ -700,7 +700,7 @@ async function loadCopyNote() {
   el.className = "copy-note" + (behind ? " hot" : "");
   const what = !t.has_bindings
     ? `<b>${esc(t.name)}</b> has no bindings yet.`
-    : `<b>${esc(t.name)}</b> bindings last changed ${esc(ago(t.bindings_changed))}` +
+    : `<b>${esc(t.name)}</b> bindings saved ${esc(ago(t.bindings_changed))}` +
       (behind ? `, ${esc(newest.name)}'s ${esc(ago(newest.bindings_changed))}.` : ".");
   el.innerHTML = `<span>${what}</span>` + r.sources.map((s) =>
     `<button class="btn sm ${behind && s === newest ? "primary" : ""}" data-copy="${esc(s.name)}" title="Game ${esc(verText(s))}, bindings changed ${esc(fmtDate(s.bindings_changed) || "never")}">Copy from ${esc(s.name)}…</button>`).join("")
@@ -709,7 +709,7 @@ async function loadCopyNote() {
   $$("[data-copy]", el).forEach((b) => (b.onclick = () => copyFrom(b.dataset.copy)));
   $(".x", el).onclick = () => { try { sessionStorage.setItem("scpm.copyHide." + t.name, "1"); } catch { /* ignore */ } el.hidden = true; };
 }
-const CTL = { missing: ["acc", "not there yet"], different: ["", "replaces a different version"], same: ["ok", "already the same"] };
+const CTL = { missing: ["acc", "not there yet"], different: ["", "differs"], same: ["ok", "already the same"] };
 function copyBody(pv) {
   const s = pv.source, t = pv.target;
   const when = (iso) => (iso ? `${esc(fmtDate(iso))} <span class="muted small">(${esc(ago(iso))})</span>` : `<span class="muted">none</span>`);
@@ -717,7 +717,7 @@ function copyBody(pv) {
   const table = `<table class="tbl compare"><thead><tr><th></th><th>From ${esc(s.name)}</th><th>Into ${esc(t.name)}</th></tr></thead><tbody>
     ${row("Game version", esc(verText(s)), esc(verText(t)))}
     ${row("Game files updated", when(s.updated), when(t.updated))}
-    ${row("Bindings last changed", when(s.bindings_changed), when(t.bindings_changed))}
+    ${row("Bindings file saved", when(s.bindings_changed), when(t.bindings_changed))}
     ${row("Exported profiles", s.exports.length, t.exports.length)}
     ${row("Custom characters", s.characters, t.characters)}
     ${row("Graphics settings saved", when(s.settings_changed), when(t.settings_changed))}</tbody></table>`;
@@ -725,7 +725,9 @@ function copyBody(pv) {
   if (pv.target_game_older) warn += `<p class="warn-box">${esc(t.name)}'s game files are older than ${esc(s.name)}'s. If the launcher has an update for ${esc(t.name)}, install it first and then copy, so your bindings are checked against the new version.</p>`;
   else if (!pv.same_build) warn += `<p class="small muted">The two channels are on different game versions. Bindings are checked against the actions ${esc(t.name)} has, below.</p>`;
   const ctl = pv.controls.length ? `<div class="copy-files">${pv.controls.map((c) => `<label class="switch"><input type="checkbox" data-ctl="${esc(c.rel)}" ${c.recommended ? "checked" : ""} ${c.status === "same" ? "disabled" : ""}>
-      ${esc(c.name)}${c.active ? ` <span class="muted small">(the bindings the game uses)</span>` : ""} <span class="pill ${CTL[c.status][0]}">${CTL[c.status][1]}</span>
+      ${esc(c.name)}${c.active ? ` <span class="muted small nowrap">(the one the game uses)</span>` : ""} <span class="pill ${CTL[c.status][0]}">${CTL[c.status][1]}</span>
+      ${c.status === "different" ? `<span class="muted small nowrap">${esc(s.name)} ${plural(c.src_bound, "binding")}, ${esc(t.name)} ${c.dst_bound}</span>` : ""}
+      ${c.target_sparse && c.dst_bound < c.src_bound ? `<span class="pill acc" title="${esc(t.name)}'s file has far fewer bindings, so it is probably the near-default file the game wrote when ${esc(t.name)} was first started">${esc(t.name)}'s looks like defaults</span>` : ""}
       ${c.target_newer ? `<span class="pill warn" title="${esc(t.name)}: ${esc(fmtDate(c.dst_changed))} · ${esc(s.name)}: ${esc(fmtDate(c.src_changed))}">${esc(t.name)}'s copy is newer</span>` : ""}</label>`).join("")}</div>`
     : `<p class="muted small">${esc(s.name)} has no controls files.</p>`;
   const ck = pv.check || { ready: true, missing: [] };

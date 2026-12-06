@@ -343,3 +343,8 @@ pre.report { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size:
 details.missing summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .modal-body > * { flex-shrink: 0; }     /* a long dialog scrolls instead of squashing its tables */
 .tbl.compare th { position: static; }
+.tbl.settings { table-layout: fixed; }
+.tbl.settings td { overflow-wrap: anywhere; word-break: break-word; }
+.tbl.settings th { white-space: normal; }
+.copy-files .switch { flex-wrap: wrap; row-gap: 4px; }
+.copy-files .pill, .nowrap { white-space: nowrap; }
