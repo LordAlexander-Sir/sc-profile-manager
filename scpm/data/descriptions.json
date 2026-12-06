@@ -679,7 +679,28 @@
       "summary": "Your VKB sticks: live test, firmware and device report, backups of the settings stored on the sticks, and a button to open VKBDevCfg."
     },
     "tab.mods": {
-      "summary": "Install community text packs such as StarStrings and keep them current after every game patch."
+      "summary": "Add-ons: install vJoy (a virtual joystick) and community text packs such as StarStrings, and keep them current after every game patch."
+    },
+    "vjoy.refresh": {
+      "title": "Refresh",
+      "summary": "Look again for vJoy and its virtual devices, for example after an install or a restart of Windows."
+    },
+    "vjoy.install": {
+      "title": "Install vJoy",
+      "summary": "Download the signed Windows 10/11 vJoy 2.2.2.0 installer from GitHub, check it is exactly the expected file, and run it. Windows asks you to allow it.",
+      "details": "The file is BrunnerInnovation's vJoySetup_v2.2.2.0_Win10_Win11.exe. The app compares its SHA-256 fingerprint with the one built into the app and refuses to run anything else. It is kept in Documents\\SC Profile Manager\\Add-ons\\vJoy so a second install needs no download. Star Citizen must be closed."
+    },
+    "vjoy.uninstall": {
+      "title": "Remove old vJoy",
+      "summary": "Run the uninstaller of an old vJoy build. Restart Windows afterwards, then install the new one."
+    },
+    "vjoy.setup": {
+      "title": "Make device 1",
+      "summary": "Use vJoy's own vJoyConfig to make virtual joystick 1 with all 8 axes and 64 buttons. An existing device is never changed."
+    },
+    "vjoy.test": {
+      "title": "Test",
+      "summary": "Sweep each axis of the vJoy device once and press button 1, then put it back to rest. Watch it on Controller test. Star Citizen must be closed."
     },
     "mods.check": {
       "title": "Check for updates",

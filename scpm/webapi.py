@@ -20,7 +20,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vkb, vkbread
+from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vjoy, vkb, vkbread
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
@@ -65,7 +65,7 @@ def exposed(fn):
                 return fn(self, *a, **kw)
             except GameRunningError as e:
                 return {"error": str(e), "kind": "game_running"}
-            except (UserError, mods.ModError) as e:
+            except (UserError, mods.ModError, vjoy.VJoyError) as e:
                 return {"error": str(e)}
             except Exception as e:  # noqa: BLE001
                 return {"error": f"{type(e).__name__}: {e}"}
@@ -81,7 +81,7 @@ def exposed_unlocked(fn):
             return fn(self, *a, **kw)
         except GameRunningError as e:
             return {"error": str(e), "kind": "game_running"}
-        except (UserError, mods.ModError) as e:
+        except (UserError, mods.ModError, vjoy.VJoyError) as e:
             return {"error": str(e)}
         except Exception as e:  # noqa: BLE001
             return {"error": f"{type(e).__name__}: {e}"}
@@ -422,12 +422,13 @@ class Api:
     def help_overview(self):
         tabs = ["bindings", "backups", "devices", "vkb", "stick_tuning", "controller_test", "patch_check",
                 "mods", "settings"]
+        names = {"mods": "Add-ons"}
         e = self._help.topic("app.help")
         items = []
         for t in tabs:
             tp = self._help.topics.get(f"tab.{t}", {})
             if tp:
-                items.append([t.replace("_", " ").capitalize(), tp.get("summary", "")])
+                items.append([names.get(t, t.replace("_", " ").capitalize()), tp.get("summary", "")])
         return {"title": e.title, "summary": e.summary, "details": e.details, "tabs": items}
 
     @exposed
@@ -1264,13 +1265,75 @@ class Api:
                 continue
             it = self._mod_item(ch, spec, gb, True, {})
             if it["update"]:
-                notes.append(f"A newer {spec.name} is out ({it['latest']['label']}). Update it on the Mods page.")
+                notes.append(f"A newer {spec.name} is out ({it['latest']['label']}). Update it on the Add-ons page.")
             elif it["build_match"] is False:
                 notes.append(f"The game was patched since your {spec.name} was made. Text may be missing until "
-                             "the author releases a new one; check the Mods page.")
+                             "the author releases a new one; check the Add-ons page.")
             if it["state"] == "missing":
-                notes.append(f"{spec.name} files are gone from {ch.name}. Reinstall it on the Mods page.")
+                notes.append(f"{spec.name} files are gone from {ch.name}. Reinstall it on the Add-ons page.")
         return {"notes": notes}
+
+    # ------------------------------------------------------------ vJoy (virtual joystick driver)
+    @property
+    def _vjoy(self) -> vjoy.VJoyHelper:
+        if getattr(self, "_vjoy_helper", None) is None:
+            self._vjoy_helper = vjoy.VJoyHelper(self._settings.data)
+        return self._vjoy_helper
+
+    def _vjoy_slots(self) -> dict:
+        """Where Star Citizen should put the vJoy device(s), next to the real sticks."""
+        try:
+            devs = devices.enumerate_devices()
+        except Exception:  # noqa: BLE001
+            return {"seen": [], "warning": ""}
+        with self._lock:
+            prof = self._prof
+        prof_devs = prof.devices() if prof else []
+        slots = live.assign_slots(prof_devs, devs)
+        seen = [{"name": d.name, "slot": slots.get(d.instance_guid)} for d in devs if vjoy.is_vjoy(d.name)]
+        sticks = [slots.get(d.instance_guid, 99) for d in devs if not vjoy.is_vjoy(d.name)]
+        warning = ""
+        if seen and sticks and min(s["slot"] or 99 for s in seen) < max(sticks):
+            warning = ("vJoy sits in front of one of your real sticks. If Star Citizen moves your sticks, "
+                       "use Check device order on the Devices page.")
+        known = {d["name"] for d in prof_devs if d.get("type") == "joystick"}
+        for s in seen:
+            s["in_profile"] = any(vjoy.is_vjoy(n) for n in known)
+        return {"seen": seen, "warning": warning}
+
+    @exposed_unlocked
+    def vjoy_status(self):
+        st = self._vjoy.status()
+        st["slots"] = self._vjoy_slots() if st["state"] not in ("none", "not_windows") else {"seen": [], "warning": ""}
+        st["game_running"] = is_game_running()
+        return st
+
+    @exposed_unlocked
+    def vjoy_install(self):
+        r = self._vjoy.install()
+        return {"message": f"Installed vJoy {r['version']}. If Windows asks to restart, restart before playing."}
+
+    @exposed_unlocked
+    def vjoy_uninstall(self, version: str):
+        r = self._vjoy.uninstall(version)
+        return {"message": f"Removed vJoy {r['version']}. Restart Windows, then install the new one here."}
+
+    @exposed_unlocked
+    def vjoy_setup(self, dev_id: int = 1):
+        r = self._vjoy.setup_device(int(dev_id))
+        return {"message": f"Made vJoy device {r['id']} with {r['axes']} axes and {r['buttons']} buttons."}
+
+    @exposed_unlocked
+    def vjoy_test(self, dev_id: int = 1):
+        with self._lock:                 # so the Controller test page can show the vJoy device move
+            try:
+                if not any(vjoy.is_vjoy(d.name) for d in self._devs):
+                    self._devs = devices.enumerate_devices()
+                    self._restart_live()
+            except Exception:  # noqa: BLE001
+                pass
+        done = self._vjoy.test(int(dev_id))
+        return {"message": f"Moved vJoy device {int(dev_id)}: " + ", ".join(done) + ". Everything is back at rest."}
 
     @exposed
     def open_url(self, url: str):

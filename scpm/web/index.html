@@ -21,7 +21,7 @@
     <button class="nav-item" data-view="tuning" data-help="tab.stick_tuning"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17c4 0 5-10 9-10s5 10 9 10"/></svg>Stick tuning</button>
     <button class="nav-item" data-view="test" data-help="tab.controller_test"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Controller test</button>
     <button class="nav-item" data-view="patch" data-help="tab.patch_check"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Patch check</button>
-    <button class="nav-item" data-view="mods" data-help="tab.mods"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Mods</button>
+    <button class="nav-item" data-view="mods" data-help="tab.mods"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>Add-ons</button>
     <button class="nav-item" data-view="settings" data-help="tab.settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</button>
     <div class="side-fill"></div>
     <button class="nav-item" id="help-btn" data-help="app.help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Help</button>
@@ -180,13 +180,20 @@
       <div class="card" style="flex-grow:1;min-height:0;display:flex;flex-direction:column"><pre class="report" id="patch-report"></pre></div>
     </section>
 
-    <!-- Mods -->
+    <!-- Add-ons (view id "mods" kept so saved links and code paths stay the same) -->
     <section class="view" id="view-mods">
       <div class="head">
-        <div class="titles"><h1>Mods</h1><span class="sub" id="mods-sub">Community text packs, kept up to date after every patch</span></div>
-        <button class="btn" id="mods-folder" data-help="mods.folder">Open folder</button>
-        <button class="btn" id="mods-add" data-help="mods.add">Add from GitHub…</button>
-        <button class="btn primary" id="mods-check" data-help="mods.check">Check for updates</button>
+        <div class="titles"><h1>Add-ons</h1><span class="sub">Extras for Star Citizen, installed and kept up to date from here</span></div>
+      </div>
+
+      <div class="addon-head"><h2>Virtual joystick</h2><span class="muted small">vJoy: a driver that adds joysticks other programs can move</span><span class="spacer" style="flex-grow:1"></span>
+        <button class="btn sm" id="vjoy-refresh" data-help="vjoy.refresh">Refresh</button></div>
+      <div id="vjoy-card" class="card card-pad mod-card"><span class="muted small">Checking for vJoy…</span></div>
+
+      <div class="addon-head"><h2>Text packs</h2><span class="muted small" id="mods-sub">Community text packs, kept up to date after every patch</span><span class="spacer" style="flex-grow:1"></span>
+        <button class="btn sm" id="mods-folder" data-help="mods.folder">Open folder</button>
+        <button class="btn sm" id="mods-add" data-help="mods.add">Add from GitHub…</button>
+        <button class="btn sm primary" id="mods-check" data-help="mods.check">Check for updates</button>
       </div>
       <div id="mods-list" class="mods-list"></div>
       <p class="muted small" style="margin:0" id="mods-foot">Packs replace the game's text through data\Localization in the game folder and one language line in user.cfg. Both sit outside the USER folder, so a USER wipe leaves them alone, but each game patch needs the pack's new release. Not made or endorsed by CIG; use at your own discretion.</p>

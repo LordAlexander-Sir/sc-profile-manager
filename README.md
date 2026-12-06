@@ -144,7 +144,30 @@ The `.cfg` format and the read protocol come from the MIT-licensed
 [vkbdevcfg-explained](https://github.com/brewer-corp/vkbdevcfg-explained)
 notes.
 
-## Community text packs (Mods page)
+## Add-ons page
+
+### vJoy (virtual joystick)
+
+[vJoy](https://github.com/BrunnerInnovation/vJoy) is a driver that adds virtual joysticks other
+programs can move (Joystick Gremlin, later this app's own touch panel). The page walks through it
+in four steps:
+
+1. **Install vJoy** downloads `vJoySetup_v2.2.2.0_Win10_Win11.exe` (BrunnerInnovation's signed
+   Windows 10/11 build) from GitHub, checks its SHA-256 against the one built into the app, and runs
+   it through the Windows admin prompt (Inno Setup, `/SILENT /NORESTART`). Any other file is
+   refused. An older vJoy (e.g. 2.1.9) must be removed first: **Remove old vJoy** runs its
+   uninstaller; restart Windows after.
+2. **Make device 1** runs vJoy's own `vJoyConfig 1 -f -a x y z rx ry rz sl0 sl1 -b 64` (8 axes,
+   64 buttons). An existing vJoy device is never changed.
+3. **Test** sweeps each axis once and presses button 1 through `vJoyInterface.dll`, then puts the
+   device back to rest, and opens Controller test so you can watch. Only on your press, game closed.
+4. **Star Citizen slot** shows which js number the game should give vJoy, and warns if it sits in
+   front of your real sticks.
+
+The installer is kept in `Documents\SC Profile Manager\Add-ons\vJoy`. The app never writes to
+the VKB sticks.
+
+### Community text packs
 
 Installs and updates text packs such as [StarStrings](https://github.com/MrKraken/StarStrings),
 which the game needs again after every patch.

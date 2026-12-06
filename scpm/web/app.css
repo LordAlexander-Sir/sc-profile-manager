@@ -307,6 +307,17 @@ pre.report { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size:
 .dev-card .slot.d3 { color: #b98cff; border-color: #5b4590; }
 .dev-card .slot.d4 { color: #5fd38d; border-color: #2d6a45; }
 
+/* ---------- add-ons ---------- */
+.addon-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.addon-head h2 { margin: 0; }
+.vj-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.vj-step { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.vj-step.done { border-color: #2d6a45; }
+.vj-step.now { border-color: var(--accent); background: var(--accent-soft); }
+.vj-step .n { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.vj-step.done .n { color: var(--ok); }
+.vj-step p { margin: 0; font-size: 12px; color: var(--muted); }
+.vj-step .btn { align-self: flex-start; }
 /* ---------- mods ---------- */
 .mods-list { display: flex; flex-direction: column; gap: 12px; }
 .mod-card { display: flex; flex-direction: column; gap: 12px; }
