@@ -97,3 +97,22 @@ def test_log_files_lists_backups_newest_first(tmp_path):
         (bk / n).write_text("x")
         os.utime(bk / n, (1000 + i, 1000 + i))
     assert [p.name for p in gamelog.log_files(tmp_path)] == ["Game.log", "b.log", "a.log"]
+
+
+# real lines from Nathan's PTU 5.0.0 Game.log (2026-12-06), spacing kept
+REAL_PTU_5 = """<2026-12-06T22:30:03.643Z> Log started on Sun Dec  6 22:30:03 2026
+<2026-12-06T22:30:03.643Z> FileVersion: 5.0.203.55743
+<2026-12-06T22:30:08.311Z> - Connected joystick0:  VKBsim Gladiator NXT R    {0200231D-0000-0000-0000-504944564944}
+<2026-12-06T22:30:08.416Z> - Connected joystick1:  VKBsim Gladiator NXT L THQ   {0211231D-0000-0000-0000-504944564944}
+<2026-12-06T22:30:08.525Z> - Connected joystick2:  VKBsim Gladiator NXT L THQ   {0211231D-0000-0000-0000-504944564944}
+"""
+
+
+def test_real_ptu_5_log_lines():
+    gl, a = check(REAL_PTU_5)
+    assert [(r["slot"], r["name"]) for r in a["rows"]] == [(1, NR), (2, NL), (3, NL)]
+    assert gl.joysticks[1].product_guid == L and gl.joysticks[1].time.startswith("2026-12-06T22:30:08")
+    assert a["status"] == "ok" and "pin rule" not in a["how"]     # numbers and pin rule agree
+    # names also come out without the known-name list
+    gl2 = gamelog.parse(REAL_PTU_5)
+    assert [d.name for d in gl2.joysticks] == [NR, NL, NL]
