@@ -70,6 +70,30 @@ def channel_info(ch: GameChannel) -> dict:
             "settings_changed": _when(ch.attributes) if ch.attributes.exists() else ""}
 
 
+def bound_count(p: Path) -> int:
+    """How many actions a controls file binds to something (0 when unreadable)."""
+    try:
+        return sum(1 for b in Profile(p).bindings().values() if any(v for v in b.inputs.values()))
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _file_row(src: Path, dst: Path, rel: str, name: str, active: bool) -> dict:
+    """One controls file. The game rewrites actionmaps.xml every time it closes, so a newer
+    date in the target only counts when the target also holds a real set of bindings: a
+    channel that was just launched once has a near-empty file that is newer but not wanted."""
+    st = _status(src, dst)
+    n_src = bound_count(src)
+    n_dst = bound_count(dst) if dst.exists() else 0
+    newer = st == "different" and dst.stat().st_mtime > src.stat().st_mtime
+    sparse = st == "different" and n_dst < max(1, n_src) * 0.5
+    return {"rel": rel, "name": name, "active": active, "status": st,
+            "src_changed": _when(src), "dst_changed": _when(dst) if dst.exists() else "",
+            "src_bound": n_src, "dst_bound": n_dst, "target_newer": newer and not sparse,
+            "target_sparse": sparse,
+            "recommended": st == "missing" or (st == "different" and (sparse or not newer))}
+
+
 def _status(src: Path, dst: Path) -> str:
     if not dst.exists():
         return "missing"
@@ -116,20 +140,9 @@ def preview(defaults_dir: Path, src: GameChannel, dst: GameChannel) -> dict:
     s_info, d_info = channel_info(src), channel_info(dst)
     controls = []
     if src.actionmaps.exists():
-        st = _status(src.actionmaps, dst.actionmaps)
-        newer_target = st == "different" and dst.actionmaps.stat().st_mtime > src.actionmaps.stat().st_mtime
-        controls.append({"rel": "profile/actionmaps.xml", "name": "actionmaps.xml", "active": True,
-                         "status": st, "src_changed": s_info["bindings_changed"],
-                         "dst_changed": d_info["bindings_changed"], "target_newer": newer_target,
-                         "recommended": st == "missing" or (st == "different" and not newer_target)})
+        controls.append(_file_row(src.actionmaps, dst.actionmaps, "profile/actionmaps.xml", "actionmaps.xml", True))
     for p in src.exported_profiles():
-        tgt = dst.mappings_dir / p.name
-        st = _status(p, tgt)
-        newer_target = st == "different" and tgt.stat().st_mtime > p.stat().st_mtime
-        controls.append({"rel": f"mappings/{p.name}", "name": p.name, "active": False, "status": st,
-                         "src_changed": _when(p), "dst_changed": _when(tgt) if tgt.exists() else "",
-                         "target_newer": newer_target,
-                         "recommended": st == "missing" or (st == "different" and not newer_target)})
+        controls.append(_file_row(p, dst.mappings_dir / p.name, f"mappings/{p.name}", p.name, False))
     chars = []
     for p in src.custom_characters():
         st = _status(p, dst.characters_dir / p.name)

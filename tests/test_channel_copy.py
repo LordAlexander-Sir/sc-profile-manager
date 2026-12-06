@@ -85,7 +85,7 @@ def test_preview_shows_both_sides(two):
 
 def test_newer_target_is_not_ticked(two):
     s, live, ptu = two
-    os.utime(ptu.actionmaps, None)              # PTU's bindings changed just now
+    ptu.actionmaps.write_text(LIVE_MAP.replace("js1_button5", "js1_button6"))   # set up by hand in PTU, just now
     old = time.time() - 86400
     os.utime(live.actionmaps, (old, old))
     c = channelcopy.preview(s.defaults_dir, live, ptu)["controls"][0]
@@ -162,3 +162,15 @@ def test_api_copy_from_other_channel(two, monkeypatch):
     r = api.copy_from("LIVE", {"controls": ["profile/actionmaps.xml"], "settings": [], "characters": []})
     assert "Copied 1 controls file from LIVE to PTU" in r["message"]
     assert ptu.actionmaps.read_text() == LIVE_MAP
+
+
+def test_newer_but_near_default_target_is_ticked(two):
+    """The game rewrites actionmaps.xml whenever it closes, so a PTU launched once has a
+    newer file with hardly any bindings: that one should still be replaced."""
+    s, live, ptu = two
+    os.utime(ptu.actionmaps, None)
+    old = time.time() - 86400
+    os.utime(live.actionmaps, (old, old))
+    c = channelcopy.preview(s.defaults_dir, live, ptu)["controls"][0]
+    assert c["src_bound"] == 3 and c["dst_bound"] == 1
+    assert c["target_sparse"] and not c["target_newer"] and c["recommended"]
