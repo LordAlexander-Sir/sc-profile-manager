@@ -287,7 +287,7 @@ def analyse(gl: GameLog, pins: dict[int, str], di_devices: list, halves: dict[st
                               ", ".join(f"js{x['slot']} has {x['half']} (expected {x['expected']})" for x in wrong))
     if res["assumed"] and res["status"] != "unknown":
         res["message"] += (" Which half is which was assumed from Windows order, because the log lines don't "
-                           "say. Run i_DumpDeviceInformation in the game console to confirm.")
+                           "say (Star Citizen 5.0 logs only name and product ID for each stick).")
     return res
 
 
@@ -320,5 +320,5 @@ def report_text(channel: str, gl: GameLog, analysis: dict, pins: dict[int, str],
     if len(gl.joysticks) > 60:
         L.append(f"  … and {len(gl.joysticks) - 60} more")
     L += ["", "i_DumpDeviceInformation output:"] + (["  " + x for x in gl.dump[:120]] or
-                                                    ["  (not in this log: run i_DumpDeviceInformation in the game console)"])
+                                                    ["  (none: PTU 5.0 shows it only in the game console, not in Game.log)"])
     return "\n".join(L)
