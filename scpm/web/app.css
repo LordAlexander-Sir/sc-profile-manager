@@ -306,3 +306,17 @@ pre.report { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size:
 .dev-card .slot.d2 { color: #f2a33d; border-color: #7a5322; }
 .dev-card .slot.d3 { color: #b98cff; border-color: #5b4590; }
 .dev-card .slot.d4 { color: #5fd38d; border-color: #2d6a45; }
+
+/* ---------- mods ---------- */
+.mods-list { display: flex; flex-direction: column; gap: 12px; }
+.mod-card { display: flex; flex-direction: column; gap: 12px; }
+.mod-card .mod-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mod-card .mod-top h2 { margin: 0; }
+.mod-card .mod-about { margin: 0; color: var(--muted); max-width: 900px; }
+.mod-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.mod-facts b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.mod-note { margin: 0; font-size: 12px; color: var(--warn); }
+.mod-note.bad { color: #ffb0b0; }
+.pill.warn { background: #33270f; color: var(--warn); }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 12px; }
+.linkish:hover { text-decoration: underline; }

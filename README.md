@@ -144,6 +144,24 @@ The `.cfg` format and the read protocol come from the MIT-licensed
 [vkbdevcfg-explained](https://github.com/brewer-corp/vkbdevcfg-explained)
 notes.
 
+## Community text packs (Mods page)
+
+Installs and updates text packs such as [StarStrings](https://github.com/MrKraken/StarStrings),
+which the game needs again after every patch.
+
+- **Check for updates** asks GitHub for the newest release for the channel you are on
+  (StarStrings: the `latest` release on LIVE, `latest-ptu` on PTU/EPTU).
+- **Install / Update** downloads the zip and puts only its `Data\Localization\...` files into
+  the channel folder, and adds the pack's `g_language` line to `user.cfg` without touching the
+  rest of that file. The game must be closed. A file the app did not put there is copied aside
+  first; **Remove** takes the pack out again, puts that file back and undoes the `user.cfg` line.
+- The page warns when a pack was made for a different game build, when its files were removed
+  (e.g. by the launcher's file check: **Reinstall** puts the last download back without the
+  network), and at start-up when a newer release is out (Settings can turn that check off).
+- **Add from GitHub** adds another pack by its GitHub page, if it publishes a zip release laid out
+  the same way. Downloads and the record of what was installed live in
+  `Documents\SC Profile Manager\Mods`.
+
 ## Command line
 
 ```

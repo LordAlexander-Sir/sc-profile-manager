@@ -677,6 +677,38 @@
     },
     "tab.vkb": {
       "summary": "Your VKB sticks: live test, firmware and device report, backups of the settings stored on the sticks, and a button to open VKBDevCfg."
+    },
+    "tab.mods": {
+      "summary": "Install community text packs such as StarStrings and keep them current after every game patch."
+    },
+    "mods.check": {
+      "title": "Check for updates",
+      "summary": "Ask GitHub for the newest release of each pack for this game channel. Nothing is installed until you press Install or Update."
+    },
+    "mods.install": {
+      "title": "Install / Update",
+      "summary": "Download the newest release and put its Data\\Localization files and language line into the game folder. The game must be closed.",
+      "details": "Only files under Data\\Localization and the g_language lines of the pack's user.cfg are used; anything else in the zip is ignored. Your user.cfg is never replaced: the app adds or changes only that one line. A file the app did not put there is copied aside first and put back when you press Remove."
+    },
+    "mods.remove": {
+      "title": "Remove",
+      "summary": "Take the pack's files out of the game folder, put back what was there before, and undo its user.cfg line."
+    },
+    "mods.reinstall": {
+      "title": "Reinstall",
+      "summary": "Put the last downloaded version back without downloading, for example after the game's file check removed it."
+    },
+    "mods.add": {
+      "title": "Add from GitHub",
+      "summary": "Add another text pack by its GitHub page. It must publish a zip release with Data\\Localization inside, like StarStrings does."
+    },
+    "mods.folder": {
+      "title": "Open folder",
+      "summary": "Open the folder where the app keeps downloaded packs and the record of what it installed."
+    },
+    "app.mods_check_on_start": {
+      "title": "Check mods for updates at start-up",
+      "summary": "When a pack is installed, ask GitHub once at start-up whether a newer one is out, and warn when the game was patched since."
     }
   }
 }

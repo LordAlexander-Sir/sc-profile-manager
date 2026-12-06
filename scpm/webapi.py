@@ -20,7 +20,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, ops, vkb, vkbread
+from . import __version__, backup, defaults, devices, gametext, grouping, hidinfo, live, mods, ops, vkb, vkbread
 from .config import APP_NAME, Settings
 from .descriptions import HelpDB, HelpEntry, category_order
 from .game import GameRunningError, find_channels, is_game_running
@@ -65,10 +65,26 @@ def exposed(fn):
                 return fn(self, *a, **kw)
             except GameRunningError as e:
                 return {"error": str(e), "kind": "game_running"}
-            except UserError as e:
+            except (UserError, mods.ModError) as e:
                 return {"error": str(e)}
             except Exception as e:  # noqa: BLE001
                 return {"error": f"{type(e).__name__}: {e}"}
+    return wrapper
+
+
+def exposed_unlocked(fn):
+    """Like exposed, but without holding the api lock: for calls that wait on
+    the network, so the page's status and live-input polling keep running."""
+    @functools.wraps(fn)
+    def wrapper(self, *a, **kw):
+        try:
+            return fn(self, *a, **kw)
+        except GameRunningError as e:
+            return {"error": str(e), "kind": "game_running"}
+        except (UserError, mods.ModError) as e:
+            return {"error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            return {"error": f"{type(e).__name__}: {e}"}
     return wrapper
 
 
@@ -332,6 +348,13 @@ class Api:
         return next((d for d in self._devs if d.instance_guid == guid), None)
 
     @property
+    def _mods(self) -> mods.ModManager:
+        root = self._settings.data
+        if getattr(self, "_mods_mgr", None) is None or self._mods_mgr.root.parent != root:
+            self._mods_mgr = mods.ModManager(root)
+        return self._mods_mgr
+
+    @property
     def _lib(self) -> vkb.VkbLibrary:
         return vkb.VkbLibrary(self._settings.vkb_dir)
 
@@ -398,7 +421,7 @@ class Api:
     @exposed
     def help_overview(self):
         tabs = ["bindings", "backups", "devices", "vkb", "stick_tuning", "controller_test", "patch_check",
-                "settings"]
+                "mods", "settings"]
         e = self._help.topic("app.help")
         items = []
         for t in tabs:
@@ -411,7 +434,7 @@ class Api:
     def open_folder(self, which: str):
         p = {"backups": backup.channel_backup_root(self._settings.backups_dir, self._ch),
              "snapshots": defaults.snap_dir(self._settings.defaults_dir, self._ch),
-             "vkb": self._lib.root, "data": self._settings.data}[which]
+             "vkb": self._lib.root, "data": self._settings.data, "mods": self._mods.root}[which]
         p.mkdir(parents=True, exist_ok=True)
         self._open_path(p)
         return {"path": str(p)}
@@ -922,7 +945,8 @@ class Api:
             return {"key": key, "title": e.title, "summary": e.summary, "value": getattr(s, key)}
         return {"paths": [dict(field(k), kind=kind) for k, kind in (("install_dir", "folder"), ("data_dir", "folder"),
                                                                    ("unp4k_path", "file"), ("vkbdevcfg_path", "file"))],
-                "toggles": [field(k) for k in ("auto_backup_on_start", "patch_check_on_start", "vkb_stick_read")],
+                "toggles": [field(k) for k in ("auto_backup_on_start", "patch_check_on_start", "mods_check_on_start",
+                                                "vkb_stick_read")],
                 "keep": field("keep_auto_backups"), "game_text": self._help.game_text_status}
 
     @exposed
@@ -931,7 +955,7 @@ class Api:
         for k in ("install_dir", "data_dir", "unp4k_path", "vkbdevcfg_path"):
             if k in values:
                 setattr(s, k, str(values[k]).strip())
-        for k in ("auto_backup_on_start", "patch_check_on_start", "vkb_stick_read"):
+        for k in ("auto_backup_on_start", "patch_check_on_start", "mods_check_on_start", "vkb_stick_read"):
             if k in values:
                 setattr(s, k, bool(values[k]))
         if "keep_auto_backups" in values:
@@ -1137,6 +1161,124 @@ class Api:
             p.write_text(f"SC Profile Manager {__version__}\n\n" + "\n".join(diag), encoding="utf-8")
             diag_path = str(p)
         return {"done": done, "failed": failed, "diagnostics": diag_path}
+
+    # ------------------------------------------------------------ mods (community text packs)
+    def _mod_item(self, ch, spec: mods.ModSpec, gb: dict, check: bool, errors: dict) -> dict:
+        mgr = self._mods
+        inst = mgr.installed(ch, spec.id)
+        latest = None
+        if check:
+            try:
+                latest = mgr.latest(spec, ch.name, force=True)
+            except mods.ModError as e:
+                errors[spec.id] = str(e)
+        else:
+            latest = mgr.known_latest(spec, ch.name)
+        cached = (mgr.cache_dir(spec.id, ch) / "release.json").exists()
+        made_for = (inst or {}).get("made_for", "")
+        return {**spec.to_dict(), "tag": spec.tag_for(ch.name), "installed": inst, **mgr.status(ch, spec),
+                "latest": latest.to_dict() if latest else None, "error": errors.get(spec.id, ""),
+                "update": bool(inst and latest and latest.key != inst.get("key")),
+                "cached": cached, "made_for": made_for, "build_match": mods.build_matches(made_for, gb),
+                "ptu": ch.name.upper() in mods.PTU_LIKE}
+
+    @exposed_unlocked
+    def mods_list(self, check: bool = False):
+        with self._lock:
+            ch = self._ch
+        gb = mods.game_build(ch)
+        errors: dict = {}
+        items = [self._mod_item(ch, sp, gb, check, errors) for sp in self._mods.catalog()]
+        return {"channel": ch.name, "game_build": gb, "folder": str(self._mods.root),
+                "channel_dir": str(ch.root), "items": items}
+
+    def _mod_result(self, spec, res: dict, verb: str) -> dict:
+        msg = f"{verb} {spec.name} {res.get('label', '')}".strip() + f": {len(res['files'])} file" \
+              + ("s" if len(res["files"]) != 1 else "")
+        if res.get("cfg"):
+            msg += " and " + ", ".join(f"{k} = {v}" for k, v in res["cfg"].items()) + " in user.cfg"
+        msg += ". Start the game to see it."
+        if res.get("replaced_others"):
+            msg += " It replaced " + ", ".join(res["replaced_others"]) + ", which wrote the same file."
+        if res.get("skipped_cfg"):
+            msg += " Left out of user.cfg (not a language line): " + "; ".join(res["skipped_cfg"]) + "."
+        return {"message": msg}
+
+    @exposed_unlocked
+    def mods_install(self, mod_id: str):
+        with self._lock:
+            ch = self._ch
+        spec = self._mods.spec(mod_id)
+        rel = self._mods.latest(spec, ch.name, max_age=120)
+        verb = "Updated" if self._mods.installed(ch, mod_id) else "Installed"
+        return self._mod_result(spec, self._mods.install(ch, spec, rel), verb)
+
+    @exposed_unlocked
+    def mods_reinstall(self, mod_id: str):
+        with self._lock:
+            ch = self._ch
+        spec = self._mods.spec(mod_id)
+        return self._mod_result(spec, self._mods.install(ch, spec, None), "Put back")
+
+    @exposed
+    def mods_remove(self, mod_id: str):
+        spec = self._mods.spec(mod_id)
+        res = self._mods.remove(self._ch, spec)
+        msg = f"Removed {spec.name} from {self._ch.name}."
+        if res["restored"]:
+            msg += " Put back what was there before: " + ", ".join(res["restored"]) + "."
+        if res["kept"]:
+            msg += " Left alone because something else changed them: " + ", ".join(res["kept"]) + "."
+        return {"message": msg}
+
+    @exposed_unlocked
+    def mods_add(self, url: str):
+        repo = mods.parse_repo(url)
+        rel = mods.fetch_release(repo)
+        spec = self._mods.add_user_mod(repo, rel)
+        return {"message": f"Added {spec.name}. Newest release: {rel.label}. Press Install to put it in the game.",
+                "id": spec.id}
+
+    @exposed
+    def mods_forget(self, mod_id: str):
+        spec = self._mods.spec(mod_id)
+        if not spec.user:
+            raise UserError("Only packs you added yourself can be taken off the list.")
+        if any(mod_id in v for v in self._mods.state().values()):
+            raise UserError(f"Remove {spec.name} from the game first.")
+        self._mods.remove_user_mod(mod_id)
+        return {"message": f"Took {spec.name} off the list."}
+
+    @exposed_unlocked
+    def mods_startup(self):
+        """At start-up: for packs installed in this channel, is a newer one out, did the game patch past it?"""
+        with self._lock:
+            ch, on = self._ch, self._settings.mods_check_on_start
+        notes = []
+        installed = self._mods.state().get(ch.name.upper(), {})
+        if not on or not installed:
+            return {"notes": notes}
+        gb = mods.game_build(ch)
+        for spec in self._mods.catalog():
+            if spec.id not in installed:
+                continue
+            it = self._mod_item(ch, spec, gb, True, {})
+            if it["update"]:
+                notes.append(f"A newer {spec.name} is out ({it['latest']['label']}). Update it on the Mods page.")
+            elif it["build_match"] is False:
+                notes.append(f"The game was patched since your {spec.name} was made. Text may be missing until "
+                             "the author releases a new one; check the Mods page.")
+            if it["state"] == "missing":
+                notes.append(f"{spec.name} files are gone from {ch.name}. Reinstall it on the Mods page.")
+        return {"notes": notes}
+
+    @exposed
+    def open_url(self, url: str):
+        if not str(url).startswith("https://github.com/"):
+            raise UserError("Only GitHub pages open from here.")
+        import webbrowser
+        webbrowser.open(url)
+        return {}
 
     # ------------------------------------------------------------ shutdown
     def _confirm_close(self) -> bool:

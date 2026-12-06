@@ -276,3 +276,26 @@ def test_bindings_tree_layouts(api):
         assert sorted(idx) == list(range(len(b["rows"])))       # every row placed once
         assert all("kind" in r for r in b["rows"])
     assert api.bindings()["tree"] is None                         # old callers get the plain rows
+
+
+def test_mods_page(api, monkeypatch):
+    from scpm import mods
+    from test_mods import FakeGitHub, make_zip
+    gh = FakeGitHub()
+    monkeypatch.setattr(mods, "HTTP_GET", gh)
+    gh.put("MrKraken/StarStrings", "latest", 3, make_zip("k=v"))
+    r = api.mods_list()
+    ss = next(m for m in r["items"] if m["id"] == "starstrings")
+    assert r["channel"] == "LIVE" and ss["state"] == "not_installed" and ss["latest"] is None
+    assert api.mods_startup() == {"notes": []}            # nothing installed: no network call
+    assert gh.calls == []
+    ss = next(m for m in api.mods_list(True)["items"] if m["id"] == "starstrings")
+    assert ss["latest"]["label"] == "2026-12-03 (abc3)" and not ss["update"]
+    msg = api.mods_install("starstrings")["message"]
+    assert msg.startswith("Installed StarStrings") and "g_language = english" in msg
+    gh.put("MrKraken/StarStrings", "latest", 4, make_zip("k=v2"), updated="2026-12-06T00:00:00Z")
+    notes = api.mods_startup()["notes"]
+    assert notes and "newer StarStrings" in notes[0]
+    assert "Removed StarStrings" in api.mods_remove("starstrings")["message"]
+    assert "error" in api.mods_forget("starstrings")
+    assert "error" in api.open_url("https://evil.example/")
