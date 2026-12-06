@@ -64,6 +64,18 @@ The screens are plain HTML/CSS/JS in `scpm/web`, talking to Python through
 **After a USER folder wipe**: start the tool (game closed) > Backups >
 pick the newest backup > *Restore selected* > start the game.
 
+**Moving to PTU / Hotfix (or back)**: switch channel at the top left. When
+another channel has controls, the Bindings page shows *Copy from LIVE…* (and
+highlights it when the other channel's bindings are newer). The dialog shows
+both sides first: game version, when each game was updated, when each one's
+bindings last changed. Pick the files to copy; a copy that would replace a
+newer one is unticked. Bindings are checked against the actions the target's
+game version has (*Check PTU's game files* reads its Data.p4k), and bindings
+on renamed actions can be moved to the new names while copying. Graphics
+settings are merged value by value into the target's own `attributes.xml`,
+never copied whole. Everything replaced in the target is copied aside first
+(Backups > Show safety copies). The source channel is never changed.
+
 **Changing a binding**: Bindings tab > pick `actionmaps.xml (active in game)`
 to change what the game loads at launch, or an exported `layout_*.xml` and then
 load it in game via *Options > Keybindings > Control Profiles*. Double-click a

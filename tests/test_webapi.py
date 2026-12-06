@@ -198,7 +198,7 @@ def test_page_files_and_calls_exist():
     ids = set(re.findall(r'\$\("#([\w-]+)', js))
     page_ids = set(re.findall(r'id="([\w-]+)"', html))
     made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list", "show-all-inline",
-                  "rs-controls", "rs-rec", "rs-none"}
+                  "rs-controls", "rs-rec", "rs-none", "cp-fix", "cp-scan"}
     assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
 
 

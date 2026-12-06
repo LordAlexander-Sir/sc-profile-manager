@@ -331,3 +331,15 @@ pre.report { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size:
 .pill.warn { background: #33270f; color: var(--warn); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 12px; }
 .linkish:hover { text-decoration: underline; }
+
+/* copy from another channel */
+.copy-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px;
+  background: var(--panel, #141b29); border: 1px solid var(--line-2); font-size: 13px; color: var(--muted); }
+.copy-note.hot { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.copy-note .x { margin-left: auto; background: none; border: 0; color: var(--dim); cursor: pointer; font-size: 16px; padding: 0 4px; }
+.tbl.compare td:first-child { color: var(--dim); white-space: nowrap; width: 170px; }
+.tbl.compare td { font-size: 13px; }
+.copy-files { display: flex; flex-direction: column; gap: 6px; }
+details.missing summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.modal-body > * { flex-shrink: 0; }     /* a long dialog scrolls instead of squashing its tables */
+.tbl.compare th { position: static; }

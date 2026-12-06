@@ -126,7 +126,7 @@ function renderChannels() {
     if (b.dataset.ch === S.app.channel) return;
     if (S.dirty && !(await confirmBox("Unsaved changes", "You have unsaved binding changes. Discard them?", "Discard"))) return;
     const r = await run(() => api.set_channel(b.dataset.ch));
-    if (r) { S.app = r; renderChannels(); renderProfiles(); await loadBindings(); await refreshDeviceCards(); }
+    if (r) { S.app = r; renderChannels(); renderProfiles(); await loadBindings(); await refreshDeviceCards(); loadCopyNote(); }
   }));
   seg.title = S.app.client_dir;
 }
@@ -613,8 +613,41 @@ $("#backup-btn").onclick = async () => {
 };
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const SET_STATUS = { changed: ["acc", "differs"], removed: ["bad", "not in game now"], mismatch: ["bad", "different kind"] };
+// graphics/game settings rows (backup or other channel vs the game's own file); `missing` is shown when
+// the game has no settings file yet
+function settingsSection(st, missing, from = "Your backup") {
+  if (!st) return `<p class="muted small">No graphics or game settings here.</p>`;
+  if (!st.current_exists) return `<p class="warn-box">${missing}</p>`;
+  const n = (k) => st.rows.filter((r) => r.status === k).length;
+  const shown = st.rows.filter((r) => SET_STATUS[r.status]);
+  const counts = [n("changed") && `${n("changed")} differ from the game now (ticked)`,
+    n("removed") && `${n("removed")} the game no longer has (not ticked)`,
+    n("mismatch") && `${n("mismatch")} where the game now wants a different kind of value (not ticked)`,
+    `${n("same")} already the same`, n("new") && `${n("new")} new in this game version (kept as they are)`].filter(Boolean);
+  return `<p class="small">${esc(counts.join(" · "))}</p>` + (shown.length
+    ? `<div class="toolbar"><button class="btn sm" id="rs-rec">Tick recommended</button><button class="btn sm" id="rs-none">Untick all</button></div>
+       <div class="table-wrap" style="max-height:260px"><table class="tbl"><thead><tr><th class="check"></th><th>Setting</th><th>${esc(from)}</th><th>Game now</th><th></th></tr></thead><tbody>
+       ${shown.map((r) => `<tr title="${esc(r.note)}"><td class="check"><input type="checkbox" data-set="${esc(r.name)}" data-rec="${r.recommended ? 1 : ""}" ${r.recommended ? "checked" : ""}></td>
+         <td class="two"><b>${esc(r.label)}</b><span class="mono">${esc(r.name)}</span></td><td class="mono">${esc(r.backup ?? "")}</td>
+         <td class="mono">${r.current == null ? '<span class="muted">(none)</span>' : esc(r.current)}</td>
+         <td><span class="pill ${SET_STATUS[r.status][0]}">${SET_STATUS[r.status][1]}</span></td></tr>`).join("")}</tbody></table></div>
+       <p class="muted small">Only ticked values are changed, inside the file the game wrote itself. Hover a row to see why it is or isn't ticked.</p>`
+    : `<p class="muted small">These settings already match the game. Nothing to change here.</p>`);
+}
+const CH = { missing: ["acc", "not in game now"], different: ["", "the game has a different version"], same: ["ok", "already there"] };
+function charsSection(list) {
+  return list.length
+    ? list.map((c) => `<label class="switch"><input type="checkbox" data-chr="${esc(c.rel)}" ${c.recommended ? "checked" : ""} ${c.status === "same" ? "disabled" : ""}>
+        ${esc(c.name)} <span class="pill ${CH[c.status][0]}">${CH[c.status][1]}</span></label>`).join("")
+    : `<p class="muted small">No custom characters here.</p>`;
+}
+function bindSettingButtons(el) {
+  const boxes = () => $$("[data-set]", el);
+  const rec = $("#rs-rec", el), none = $("#rs-none", el);
+  if (rec) rec.onclick = () => boxes().forEach((b) => (b.checked = !!b.dataset.rec));
+  if (none) none.onclick = () => boxes().forEach((b) => (b.checked = false));
+}
 function restoreBody(pv) {
-  const st = pv.settings;
   const build = pv.same_build
     ? `<span class="pill ok">Same game version as this backup</span>`
     : `<p class="warn-box">This backup was made on game version <b>${esc(pv.build_backup || "unknown")}</b>; you are now on <b>${esc(pv.build_now)}</b>.
@@ -622,33 +655,9 @@ function restoreBody(pv) {
   const ctl = pv.controls.length
     ? `<label class="switch"><input type="checkbox" id="rs-controls" checked>Bindings and exported profiles (${plural(pv.controls.length, "file")})</label>`
     : `<p class="muted small">No controls files in this backup.</p>`;
-  let set = `<p class="muted small">No graphics or game settings in this backup.</p>`;
-  if (st && !st.current_exists) {
-    set = `<p class="warn-box">The game has no settings file right now (normal after a USER folder wipe), so there is nothing to check your backup against.
-      Start Star Citizen once, get to the main menu, quit, then come back and restore. The game will have written this version's defaults, and the app will compare your old values with them.</p>`;
-  } else if (st) {
-    const n = (k) => st.rows.filter((r) => r.status === k).length;
-    const shown = st.rows.filter((r) => SET_STATUS[r.status]);
-    const counts = [n("changed") && `${n("changed")} differ from the game now (ticked)`,
-      n("removed") && `${n("removed")} the game no longer has (not ticked)`,
-      n("mismatch") && `${n("mismatch")} where the game now wants a different kind of value (not ticked)`,
-      `${n("same")} already the same`, n("new") && `${n("new")} new in this game version (kept as they are)`].filter(Boolean);
-    set = `<p class="small">${esc(counts.join(" · "))}</p>` + (shown.length
-      ? `<div class="toolbar"><button class="btn sm" id="rs-rec">Tick recommended</button><button class="btn sm" id="rs-none">Untick all</button></div>
-         <div class="table-wrap" style="max-height:260px"><table class="tbl"><thead><tr><th class="check"></th><th>Setting</th><th>Your backup</th><th>Game now</th><th></th></tr></thead><tbody>
-         ${shown.map((r) => `<tr title="${esc(r.note)}"><td class="check"><input type="checkbox" data-set="${esc(r.name)}" data-rec="${r.recommended ? 1 : ""}" ${r.recommended ? "checked" : ""}></td>
-           <td class="two"><b>${esc(r.label)}</b><span class="mono">${esc(r.name)}</span></td><td class="mono">${esc(r.backup ?? "")}</td>
-           <td class="mono">${r.current == null ? '<span class="muted">(none)</span>' : esc(r.current)}</td>
-           <td><span class="pill ${SET_STATUS[r.status][0]}">${SET_STATUS[r.status][1]}</span></td></tr>`).join("")}</tbody></table></div>
-         <p class="muted small">Only ticked values are changed, inside the file the game wrote itself. Hover a row to see why it is or isn't ticked.</p>`
-      : `<p class="muted small">Your settings already match the game. Nothing to restore here.</p>`);
-  }
-  const CH = { missing: ["acc", "not in game now"], different: ["", "the game has a different version"], same: ["ok", "already there"] };
-  const chars = pv.characters.length
-    ? pv.characters.map((c) => `<label class="switch"><input type="checkbox" data-chr="${esc(c.rel)}" ${c.recommended ? "checked" : ""} ${c.status === "same" ? "disabled" : ""}>
-        ${esc(c.name)} <span class="pill ${CH[c.status][0]}">${CH[c.status][1]}</span></label>`).join("")
-    : `<p class="muted small">No custom characters in this backup.</p>`;
-  return `${build}<h3>Controls</h3>${ctl}<h3>Graphics and game settings</h3>${set}<h3>Custom characters</h3>${chars}
+  const set = settingsSection(pv.settings, `The game has no settings file right now (normal after a USER folder wipe), so there is nothing to check your backup against.
+      Start Star Citizen once, get to the main menu, quit, then come back and restore. The game will have written this version's defaults, and the app will compare your old values with them.`);
+  return `${build}<h3>Controls</h3>${ctl}<h3>Graphics and game settings</h3>${set}<h3>Custom characters</h3>${charsSection(pv.characters)}
     <p class="muted small">Everything that is about to be replaced is copied aside first, so a restore can be undone. Close the game before restoring.</p>`;
 }
 $("#restore-btn").onclick = async () => {
@@ -656,12 +665,7 @@ $("#restore-btn").onclick = async () => {
   const pv = await run(() => api.restore_preview(backupSel));
   if (!pv) return;
   const choice = await modal({ title: "Restore backup", wide: true, body: restoreBody(pv),
-    onOpen: (c) => {
-      const boxes = () => $$("[data-set]", c.el);
-      const rec = $("#rs-rec", c.el), none = $("#rs-none", c.el);
-      if (rec) rec.onclick = () => boxes().forEach((b) => (b.checked = !!b.dataset.rec));
-      if (none) none.onclick = () => boxes().forEach((b) => (b.checked = false));
-    },
+    onOpen: (c) => bindSettingButtons(c.el),
     buttons: [{ label: "Cancel", value: null }, { label: "Restore ticked", primary: true, click: (c) => ({
       controls: !!$("#rs-controls", c.el)?.checked,
       settings: $$("[data-set]", c.el).filter((b) => b.checked).map((b) => b.dataset.set),
@@ -671,6 +675,109 @@ $("#restore-btn").onclick = async () => {
   if (r) { await alertBox("Restored", r.message); S.app = await api.load_profile(S.app.profile); renderProfiles(); loadBindings(); loadBackups(); }
 };
 $("#backup-folder-btn").onclick = () => run(() => api.open_folder("backups"));
+
+// ------------------------------------------------------------------ copy from another channel
+const fmtDate = (iso) => (iso ? iso.replace("T", " ") : "");
+function ago(iso) {
+  if (!iso) return "";
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  if (d <= 0) return "today";
+  if (d === 1) return "yesterday";
+  if (d < 60) return `${d} days ago`;
+  if (d < 730) return `${Math.round(d / 30.4)} months ago`;
+  return `${(d / 365).toFixed(1)} years ago`;
+}
+const verText = (i) => (i.version ? `${i.version}${i.change ? ` · ${i.change}` : ""}` : i.build || "unknown");
+function copyHidden(ch) { try { return sessionStorage.getItem("scpm.copyHide." + ch) === "1"; } catch { return false; } }
+async function loadCopyNote() {
+  const el = $("#copy-note");
+  let r;
+  try { r = await api.copy_sources(); } catch { el.hidden = true; return; }
+  const t = r.target;
+  if (!r.sources.length || copyHidden(t.name)) { el.hidden = true; return; }
+  const newest = [...r.sources].sort((a, b) => (b.bindings_changed || "").localeCompare(a.bindings_changed || ""))[0];
+  const behind = !t.has_bindings || (newest.bindings_changed && newest.bindings_changed > t.bindings_changed);
+  el.className = "copy-note" + (behind ? " hot" : "");
+  const what = !t.has_bindings
+    ? `<b>${esc(t.name)}</b> has no bindings yet.`
+    : `<b>${esc(t.name)}</b> bindings last changed ${esc(ago(t.bindings_changed))}` +
+      (behind ? `, ${esc(newest.name)}'s ${esc(ago(newest.bindings_changed))}.` : ".");
+  el.innerHTML = `<span>${what}</span>` + r.sources.map((s) =>
+    `<button class="btn sm ${behind && s === newest ? "primary" : ""}" data-copy="${esc(s.name)}" title="Game ${esc(verText(s))}, bindings changed ${esc(fmtDate(s.bindings_changed) || "never")}">Copy from ${esc(s.name)}…</button>`).join("")
+    + `<button class="x" title="Hide until the app restarts" aria-label="Hide">×</button>`;
+  el.hidden = false;
+  $$("[data-copy]", el).forEach((b) => (b.onclick = () => copyFrom(b.dataset.copy)));
+  $(".x", el).onclick = () => { try { sessionStorage.setItem("scpm.copyHide." + t.name, "1"); } catch { /* ignore */ } el.hidden = true; };
+}
+const CTL = { missing: ["acc", "not there yet"], different: ["", "replaces a different version"], same: ["ok", "already the same"] };
+function copyBody(pv) {
+  const s = pv.source, t = pv.target;
+  const when = (iso) => (iso ? `${esc(fmtDate(iso))} <span class="muted small">(${esc(ago(iso))})</span>` : `<span class="muted">none</span>`);
+  const row = (label, a, b) => `<tr><td>${label}</td><td>${a}</td><td>${b}</td></tr>`;
+  const table = `<table class="tbl compare"><thead><tr><th></th><th>From ${esc(s.name)}</th><th>Into ${esc(t.name)}</th></tr></thead><tbody>
+    ${row("Game version", esc(verText(s)), esc(verText(t)))}
+    ${row("Game files updated", when(s.updated), when(t.updated))}
+    ${row("Bindings last changed", when(s.bindings_changed), when(t.bindings_changed))}
+    ${row("Exported profiles", s.exports.length, t.exports.length)}
+    ${row("Custom characters", s.characters, t.characters)}
+    ${row("Graphics settings saved", when(s.settings_changed), when(t.settings_changed))}</tbody></table>`;
+  let warn = "";
+  if (pv.target_game_older) warn += `<p class="warn-box">${esc(t.name)}'s game files are older than ${esc(s.name)}'s. If the launcher has an update for ${esc(t.name)}, install it first and then copy, so your bindings are checked against the new version.</p>`;
+  else if (!pv.same_build) warn += `<p class="small muted">The two channels are on different game versions. Bindings are checked against the actions ${esc(t.name)} has, below.</p>`;
+  const ctl = pv.controls.length ? `<div class="copy-files">${pv.controls.map((c) => `<label class="switch"><input type="checkbox" data-ctl="${esc(c.rel)}" ${c.recommended ? "checked" : ""} ${c.status === "same" ? "disabled" : ""}>
+      ${esc(c.name)}${c.active ? ` <span class="muted small">(the bindings the game uses)</span>` : ""} <span class="pill ${CTL[c.status][0]}">${CTL[c.status][1]}</span>
+      ${c.target_newer ? `<span class="pill warn" title="${esc(t.name)}: ${esc(fmtDate(c.dst_changed))} · ${esc(s.name)}: ${esc(fmtDate(c.src_changed))}">${esc(t.name)}'s copy is newer</span>` : ""}</label>`).join("")}</div>`
+    : `<p class="muted small">${esc(s.name)} has no controls files.</p>`;
+  const ck = pv.check || { ready: true, missing: [] };
+  let check;
+  const scanBtn = (label) => `<button class="btn sm" id="cp-scan">${label}</button>`;
+  if (!ck.ready) {
+    check = `<p class="warn-box">Not checked yet against the actions ${esc(t.name)}'s game version has. Bindings on actions it doesn't have would do nothing there. ${scanBtn(`Check ${esc(t.name)}'s game files`)} <span class="muted small">(reads Data.p4k, up to a minute)</span></p>`;
+  } else {
+    const sug = ck.missing.filter((m) => m.suggest).length;
+    check = !ck.current ? `<p class="small" style="color:var(--warn)">Checked against an older snapshot of ${esc(t.name)} (${esc(ck.target_build)}); its game was updated since. ${scanBtn("Check again")}</p>` : "";
+    check += !ck.missing.length
+      ? `<span class="pill ok">Every bound action in ${esc(s.name)}'s actionmaps.xml exists in ${esc(t.name)}</span>`
+      : `<p class="small">${plural(ck.missing.length, "binding")} from ${esc(s.name)} ${ck.missing.length === 1 ? "is" : "are"} on actions ${esc(t.name)}'s game doesn't have${sug ? `; ${sug === ck.missing.length ? (sug === 1 ? "it has" : "all of them have") : `${sug} of them ${sug === 1 ? "has" : "have"}`} a likely new name there` : ""}.</p>
+         ${sug ? `<label class="switch"><input type="checkbox" id="cp-fix" checked>${sug === 1 ? "Move it to its new name" : `Move those ${sug} to their new names`} while copying</label>` : ""}
+         <details class="missing"><summary>Show them</summary><div class="table-wrap" style="max-height:200px"><table class="tbl"><thead><tr><th>Action in ${esc(s.name)}</th><th>On</th><th>In ${esc(t.name)}</th></tr></thead><tbody>
+         ${ck.missing.map((m) => `<tr><td class="mono small">${esc(m.key)}</td><td class="mono small">${esc(m.inputs)}</td><td class="small">${m.suggest ? `<span class="mono">${esc(m.suggest)}</span> <span class="muted">(${esc(m.why)})</span>` : `<span class="muted">no match; the game ignores it</span>`}</td></tr>`).join("")}
+         </tbody></table></div></details>
+         <p class="muted small">The rest are copied as they are and listed on the Patch check page afterwards, where you can move or delete them.</p>`;
+  }
+  const set = settingsSection(pv.settings, `${esc(t.name)} has no graphics settings file yet, so there is nothing to merge into (the app never copies that file whole).
+      Start ${esc(t.name)} once, get to the main menu, quit, then come back to copy the settings.`, `From ${s.name}`);
+  return `${table}${warn}<h3>Bindings and exported profiles</h3>${ctl}<h3>Check against ${esc(t.name)}'s game version</h3>${check}
+    <h3>Graphics and game settings</h3>${set}<h3>Custom characters</h3>${charsSection(pv.characters)}
+    <p class="muted small">Everything in ${esc(t.name)} that is about to be replaced is copied aside first (Backups page, Show safety copies), so this can be undone. Close the game before copying.</p>`;
+}
+async function copyFrom(src) {
+  if (S.dirty) { await alertBox("Unsaved changes", "Save or revert your binding changes first."); return; }
+  let pv = await run(() => api.copy_preview(src));
+  if (!pv) return;
+  const tgt = pv.target.name;
+  const wire = (c) => {
+    bindSettingButtons(c.el);
+    const scan = $("#cp-scan", c.el);
+    if (scan) scan.onclick = async () => {
+      scan.disabled = true; scan.textContent = "Reading the game files… (up to a minute)";
+      const r = await run(() => api.copy_scan_target(src));
+      if (r) { pv = r; $(".modal-body", c.el).innerHTML = copyBody(pv); wire(c); }
+      else { scan.disabled = false; scan.textContent = `Check ${tgt}'s game files`; }
+    };
+  };
+  const choice = await modal({ title: `Copy ${src} into ${tgt}`, wide: true, body: copyBody(pv), onOpen: wire,
+    buttons: [{ label: "Cancel", value: null }, { label: "Copy ticked", primary: true, click: (c) => ({
+      controls: $$("[data-ctl]", c.el).filter((b) => b.checked && !b.disabled).map((b) => b.dataset.ctl),
+      settings: $$("[data-set]", c.el).filter((b) => b.checked).map((b) => b.dataset.set),
+      characters: $$("[data-chr]", c.el).filter((b) => b.checked && !b.disabled).map((b) => b.dataset.chr),
+      fix_renamed: $("#cp-fix", c.el) ? $("#cp-fix", c.el).checked : true }) }] });
+  if (!choice) return;
+  const r = await run(() => api.copy_from(src, choice));
+  if (!r) return;
+  S.app = r; renderProfiles(); await loadBindings(); await refreshDeviceCards(); loadCopyNote();
+  await alertBox(`Copied into ${tgt}`, r.message);
+}
 
 // ------------------------------------------------------------------ devices view
 $("#dev-refresh").onclick = async () => { const r = await run(() => api.refresh_devices()); if (r) { S.devices = r.items; drawDevices(r); drawDeviceCards(); } };
@@ -1186,6 +1293,7 @@ async function start() {
   show("bindings");
   await loadBindings();
   await refreshDeviceCards();
+  loadCopyNote();
   applyHelpTitles();
   pollStatus();
   pollLive();
