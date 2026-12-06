@@ -198,7 +198,7 @@ def test_page_files_and_calls_exist():
     ids = set(re.findall(r'\$\("#([\w-]+)', js))
     page_ids = set(re.findall(r'id="([\w-]+)"', html))
     made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list", "show-all-inline",
-                  "rs-controls", "rs-rec", "rs-none", "cp-fix", "cp-scan"}
+                  "rs-controls", "rs-rec", "rs-none", "cp-fix", "cp-scan", "glog-copy-cmd", "glog-swap"}
     assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
 
 
@@ -299,3 +299,16 @@ def test_mods_page(api, monkeypatch):
     assert "Removed StarStrings" in api.mods_remove("starstrings")["message"]
     assert "error" in api.mods_forget("starstrings")
     assert "error" in api.open_url("https://evil.example/")
+
+
+def test_gamelog_check_reads_channel_log(api):
+    root = api._ch.root
+    (root / "Game.log").write_text(
+        "Connected joystick0: VKBsim Gladiator NXT R {0200231D-0000-0000-0000-504944564944}\n"
+        "Connected joystick1: VKBsim Gladiator NXT L THQ {0211231D-0000-0000-0000-504944564944}\n"
+        "Connected joystick2: VKBsim Gladiator NXT L THQ {0211231D-0000-0000-0000-504944564944}\n")
+    files = api.gamelog_files()
+    assert files["items"][0]["name"] == "Game.log"
+    r = api.gamelog_check("")
+    assert "error" not in r, r
+    assert r["lines"] == 3 and "Joystick lines in the log (3)" in r["report"]

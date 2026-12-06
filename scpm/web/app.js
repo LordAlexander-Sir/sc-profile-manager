@@ -785,7 +785,7 @@ async function copyFrom(src) {
 $("#dev-refresh").onclick = async () => { const r = await run(() => api.refresh_devices()); if (r) { S.devices = r.items; drawDevices(r); drawDeviceCards(); } };
 async function loadDevicesView() {
   const r = await run(() => api.devices()); if (!r) return;
-  S.devices = r.items; drawDevices(r); loadSlotRoles();
+  S.devices = r.items; drawDevices(r); loadSlotRoles(); loadGameLog();
 }
 function drawDevices(r) {
   const dl = `<datalist id="role-list">${r.roles.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>`;
@@ -827,6 +827,57 @@ $("#swap-btn").onclick = async () => {
   if (!ok) return;
   const x = await run(() => api.swap_sticks(a, b)); if (!x) return;
   toast(x.message, "ok"); loadBindings();
+};
+// ------------------------------------------------------------------ Game.log check (devices view)
+async function loadGameLog() {
+  const f = await run(() => api.gamelog_files()); if (!f) return;
+  const sel = $("#glog-file"), keep = sel.value;
+  sel.innerHTML = f.items.length ? f.items.map((x) => `<option value="${esc(x.path)}">${esc(f.channel)} · ${esc(x.name)} · ${esc(x.modified)}</option>`).join("")
+    : `<option value="">${esc(f.channel)} · Game.log (not there yet)</option>`;
+  if (keep && f.items.some((x) => x.path === keep)) sel.value = keep;
+  await readGameLog();
+}
+async function readGameLog() {
+  const r = await run(() => api.gamelog_check($("#glog-file").value)); if (!r) return;
+  S.glog = r; drawGameLog(r);
+}
+function drawGameLog(r) {
+  const pill = { ok: `<span class="pill ok">Halves on the right slots</span>`, flipped: `<span class="pill bad">L THQ halves flipped</span>`,
+    unknown: `<span class="pill">Can't tell yet</span>` }[r.status] || "";
+  const rows = r.rows.length ? `<table class="tbl" style="margin-top:12px"><thead><tr><th>Slot in game</th><th>Device the game put there</th><th>Which half</th><th>Bindings expect</th><th>Pinned in actionmaps.xml</th></tr></thead><tbody>
+    ${r.rows.map((x) => `<tr><td><span class="slot">js${x.slot}</span></td><td class="two"><b>${esc(x.name)}</b><span class="mono" title="${esc(x.raw)}">log line ${x.line}</span></td>
+      <td class="two">${x.half ? `<b>${esc(x.half)}</b>` : "<span class='muted'>–</span>"}<span>${esc(x.how)}</span></td>
+      <td>${x.expected ? (x.half && x.half !== x.expected ? `<span class="pill bad">${esc(x.expected)}</span>` : esc(x.expected)) : "<span class='muted'>–</span>"}</td>
+      <td class="small">${x.pin ? esc(x.pin) : /vjoy/i.test(x.name) ? "<span class='muted'>not pinned (vJoy takes the next free slot)</span>" : "<span class='muted'>not pinned</span>"}</td></tr>`).join("")}</tbody></table>` : "";
+  const fix = r.fix ? `<div class="warn-box" style="margin-top:12px">
+      <p style="margin:0 0 8px"><b>Fix it in game:</b> open the console with the <b>~</b> key, paste this, press Enter. It lasts until the halves flip again.</p>
+      <div class="toolbar"><code class="mono" style="font-size:14px;padding:6px 10px;background:var(--bg);border-radius:6px">${esc(r.fix.command)}</code>
+        <button class="btn sm" id="glog-copy-cmd">Copy command</button>
+        <button class="btn sm" id="glog-swap" data-help="app.gamelog_swap">Or swap js${r.fix.a}/js${r.fix.b} bindings in actionmaps.xml…</button></div>
+      <p class="small muted" style="margin:8px 0 0">Use the console command when it happens now and then. Swap the bindings only if the game picks this order every session (close the game first).</p></div>` : "";
+  $("#glog-body").innerHTML = `<div class="toolbar">${pill}<span>${esc(r.message)}</span></div>
+    ${r.game_running ? `<p class="small muted" style="margin:6px 0 0">Star Citizen is running: the log is still being written, so read it again after you reach the main menu.</p>` : ""}
+    ${fix}${rows}
+    <p class="small muted" style="margin:10px 0 0">${esc(r.how || "")} Expected halves: ${esc(r.expected_source)}. ${r.lines} joystick line(s) in the log${r.dump ? ", device dump found" : "; no i_DumpDeviceInformation output yet"}. Use Copy report to share exactly what the log says.</p>`;
+  const cc = $("#glog-copy-cmd"); if (cc) cc.onclick = () => { navigator.clipboard?.writeText(r.fix.command); toast("Copied. Paste it in the game console.", "ok"); };
+  const sw = $("#glog-swap"); if (sw) sw.onclick = () => glogSwap(r.fix.a, r.fix.b);
+}
+async function glogSwap(a, b) {
+  const am = (S.app.profiles || []).find((p) => p.startsWith("actionmaps.xml"));
+  if (!am) { toast("No actionmaps.xml in this channel yet.", "err"); return; }
+  if (S.app.profile !== am) {
+    if (S.dirty && !(await confirmBox("Unsaved changes", "You have unsaved binding changes in another profile. Discard them?", "Discard"))) return;
+    const r = await run(() => api.load_profile(am)); if (!r) return;
+    S.app = r; renderProfiles(); await loadBindings(); await loadSlotRoles();
+  }
+  $("#swap-a").value = a; $("#swap-b").value = b; $("#swap-btn").click();
+}
+$("#glog-file").onchange = readGameLog;
+$("#glog-read").onclick = loadGameLog;
+$("#glog-report").onclick = () => { if (S.glog) textBox("Game.log report", S.glog.report, "gamelog_report.txt"); };
+$("#glog-watch").onchange = (e) => {
+  clearInterval(S.glogTimer);
+  if (e.target.checked) S.glogTimer = setInterval(() => { if (S.view === "devices") readGameLog(); }, 10000);
 };
 function slotValues() { const o = {}; $$("[data-slot]").forEach((i) => (o[i.dataset.slot] = i.value)); return o; }
 $("#slot-save").onclick = async () => { const r = await run(() => api.save_slot_roles(slotValues())); if (r) $("#order-msg").textContent = r.message; };
