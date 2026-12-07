@@ -198,7 +198,7 @@ def test_page_files_and_calls_exist():
     ids = set(re.findall(r'\$\("#([\w-]+)', js))
     page_ids = set(re.findall(r'id="([\w-]+)"', html))
     made_by_js = {"edit-btn", "detect-btn", "detect-msg", "set-keep", "role-list", "slot-role-list", "show-all-inline",
-                  "rs-controls", "rs-rec", "rs-none", "cp-fix", "cp-scan", "glog-copy-cmd", "glog-swap"}
+                  "rs-controls", "rs-rec", "rs-none", "cp-fix", "cp-scan", "glog-copy-cmd", "glog-swap", "mods-clear"}
     assert not (ids - page_ids - made_by_js), ids - page_ids - made_by_js
 
 
@@ -297,6 +297,11 @@ def test_mods_page(api, monkeypatch):
     notes = api.mods_startup()["notes"]
     assert notes and "newer StarStrings" in notes[0]
     assert "Removed StarStrings" in api.mods_remove("starstrings")["message"]
+    ini = api._ch.root / "data" / "Localization" / "english" / "global.ini"
+    ini.parent.mkdir(parents=True)
+    ini.write_text("old=1")
+    assert [x["path"] for x in api.mods_list()["leftovers"]] == ["data/Localization/english/global.ini"]
+    assert "Took 1 old text file" in api.mods_clear_leftovers()["message"] and not ini.exists()
     assert "error" in api.mods_forget("starstrings")
     assert "error" in api.open_url("https://evil.example/")
 

@@ -130,8 +130,8 @@ def test_install_update_remove(tmp_path, gh, live):
     mgr.install(live, spec, None)
     assert len(gh.calls) == n and old.read_text(encoding="utf-8-sig") == "k=v2"
 
-    # remove puts back what was there before and undoes the cfg line
-    res = mgr.remove(live, spec)
+    # remove with restore puts back what was there before and undoes the cfg line
+    res = mgr.remove(live, spec, restore=True)
     assert res["restored"] == [INI]
     assert old.read_text() == "mine=1"
     assert (live.root / "user.cfg").read_text() == "r_DisplayInfo = 2\n"
@@ -185,3 +185,47 @@ def test_user_added_pack(tmp_path, gh, live):
     assert res["replaced_others"] == [spec.id] and mgr.installed(live, spec.id) is None
     mgr.remove(live, ss)
     assert not (live.root / "data" / "Localization").exists()       # nothing of the user's was there first
+
+
+def test_remove_does_not_bring_back_an_old_pack(tmp_path, gh, live):
+    """Nathan's PTU: an outdated StarStrings was there by hand. Install, then Remove,
+    must leave the game's own text, not the stale file."""
+    mgr = mods.ModManager(tmp_path / "Docs")
+    spec = mgr.spec("starstrings")
+    stale = live.root / "Data" / "Localization" / "english" / "global.ini"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("old_pack=1")
+    (live.root / "user.cfg").write_text("g_language = english\n")
+    gh.put("MrKraken/StarStrings", "latest-ptu", 11, make_zip("k=v"), name="StarStrings-PTU.zip")
+    ptu = GameChannel(live.root)          # same folder; channel name does not matter here
+    mgr.install(ptu, spec, mgr.latest(spec, "PTU"))
+    assert stale.read_text(encoding="utf-8-sig") == "k=v"     # written into the existing "Data" folder
+    assert mgr.leftovers(ptu) == []
+    res = mgr.remove(ptu, spec)
+    assert res["restored"] == [] and res["set_aside"] == [INI]
+    assert not stale.exists() and not (live.root / "Data" / "Localization").exists()
+    saved = next((tmp_path / "Docs" / "Mods" / "_replaced").rglob("global.ini"))
+    assert saved.read_text() == "old_pack=1"
+
+
+def test_leftovers_found_and_cleared(tmp_path, gh, live, monkeypatch):
+    mgr = mods.ModManager(tmp_path / "Docs")
+    assert mgr.leftovers(live) == []
+    stale = live.root / "data" / "Localization" / "english" / "global.ini"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("old_pack=1")
+    left = mgr.leftovers(live)
+    assert [x["path"] for x in left] == [INI]
+    from scpm.game import GameRunningError
+    monkeypatch.setattr("scpm.game.is_game_running", lambda: True)
+    with pytest.raises(GameRunningError):
+        mgr.clear_leftovers(live)
+    monkeypatch.setattr("scpm.game.is_game_running", lambda: False)
+    assert mgr.clear_leftovers(live) == [INI]
+    assert not (live.root / "data" / "Localization").exists() and (live.root / "data").exists()
+    assert next((tmp_path / "Docs" / "Mods" / "_replaced").rglob("global.ini")).read_text() == "old_pack=1"
+    # files a pack installed are not leftovers
+    gh.put("MrKraken/StarStrings", "latest", 12, make_zip("k=v"))
+    spec = mgr.spec("starstrings")
+    mgr.install(live, spec, mgr.latest(spec, "LIVE"))
+    assert mgr.leftovers(live) == []

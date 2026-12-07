@@ -1316,7 +1316,7 @@ class Api:
         errors: dict = {}
         items = [self._mod_item(ch, sp, gb, check, errors) for sp in self._mods.catalog()]
         return {"channel": ch.name, "game_build": gb, "folder": str(self._mods.root),
-                "channel_dir": str(ch.root), "items": items}
+                "channel_dir": str(ch.root), "items": items, "leftovers": self._mods.leftovers(ch)}
 
     def _mod_result(self, spec, res: dict, verb: str) -> dict:
         msg = f"{verb} {spec.name} {res.get('label', '')}".strip() + f": {len(res['files'])} file" \
@@ -1347,15 +1347,26 @@ class Api:
         return self._mod_result(spec, self._mods.install(ch, spec, None), "Put back")
 
     @exposed
-    def mods_remove(self, mod_id: str):
+    def mods_remove(self, mod_id: str, restore: bool = False):
         spec = self._mods.spec(mod_id)
-        res = self._mods.remove(self._ch, spec)
-        msg = f"Removed {spec.name} from {self._ch.name}."
+        res = self._mods.remove(self._ch, spec, restore=bool(restore))
+        msg = f"Removed {spec.name} from {self._ch.name}. The game uses its own text again."
         if res["restored"]:
-            msg += " Put back what was there before: " + ", ".join(res["restored"]) + "."
+            msg = f"Removed {spec.name} from {self._ch.name} and put back what was there before: " \
+                  + ", ".join(res["restored"]) + "."
+        elif res["set_aside"]:
+            msg += " The file that was there before the app installed it stays in the Mods folder (Open folder)."
         if res["kept"]:
             msg += " Left alone because something else changed them: " + ", ".join(res["kept"]) + "."
         return {"message": msg}
+
+    @exposed
+    def mods_clear_leftovers(self):
+        moved = self._mods.clear_leftovers(self._ch)
+        if not moved:
+            return {"message": "Nothing to clear."}
+        return {"message": f"Took {len(moved)} old text file{'s' if len(moved) != 1 else ''} out of {self._ch.name}. "
+                           "The game uses its own text again. Copies are in the Mods folder (Open folder)."}
 
     @exposed_unlocked
     def mods_add(self, url: str):
