@@ -1261,7 +1261,20 @@ async function loadMods(check) {
   if (!r) return;
   S.mods = r;
   $("#mods-sub").textContent = `Community text packs for ${r.channel}, kept up to date after every patch`;
-  $("#mods-list").innerHTML = r.items.map((m) => modCard(m, r.game_build)).join("") || `<div class="empty">No packs on the list.</div>`;
+  const left = r.leftovers || [];
+  const leftHtml = left.length ? `<div class="card card-pad mod-card" id="mods-leftovers">
+      <div class="mod-top"><h2>Text files this app did not install</h2><span class="pill warn">${esc(r.channel)}</span><span class="spacer" style="flex-grow:1"></span>
+        <button class="btn sm danger" id="mods-clear" data-help="mods.clear_leftovers">Take them out</button></div>
+      <p class="mod-about">The game is reading these instead of its own text. If ship or item names look wrong or blank, this is usually an old text pack copied in by hand.
+        Taking them out puts the game back to its own text; copies are kept in the Mods folder.</p>
+      <div>${left.map((f) => `<div><b class="mono">${esc(f.path.replace(/\//g, "\\"))}</b> <span class="muted small">${esc(f.modified)} · ${(f.size / 1048576).toFixed(1)} MB</span></div>`).join("")}</div>
+    </div>` : "";
+  $("#mods-list").innerHTML = leftHtml + (r.items.map((m) => modCard(m, r.game_build)).join("") || `<div class="empty">No packs on the list.</div>`);
+  const clr = $("#mods-clear");
+  if (clr) clr.onclick = async () => {
+    if (!(await confirmBox(`Take old text files out of ${r.channel}`, `Moves ${left.map((f) => f.path).join(", ")} out of the game folder into the Mods folder. Close the game first.`, "Take them out"))) return;
+    const x = await run(() => api.mods_clear_leftovers()); if (x) { toast(x.message, "ok"); loadMods(false); }
+  };
   $$("#mods-list [data-url]").forEach((b) => (b.onclick = () => run(() => api.open_url(b.dataset.url))));
   $$("#mods-list [data-mact]").forEach((b) => (b.onclick = () => modAction(b.closest("[data-mod]").dataset.mod, b.dataset.mact, b)));
   applyHelpTitles();
@@ -1280,11 +1293,22 @@ async function modAction(id, act, btn) {
       `If the pack sets a language, that one line is added to user.cfg; the rest of your user.cfg stays as it is. ` +
       `Anything already there that this app did not put there is copied aside first. Close the game before you go on.${extra}`, m.installed ? "Update" : "Install");
     if (!ok) return;
-  } else if (act === "remove") {
-    if (!(await confirmBox(`Remove ${m.name} from ${ch}`, "Takes its files out of the game folder, puts back what was there before, and undoes its user.cfg line. The game goes back to its own text.", "Remove"))) return;
+  }
+  let restore = false;
+  if (act === "remove") {
+    const had = Object.keys((m.installed && m.installed.replaced) || {});
+    const body = `<p>Takes ${esc(m.name)}'s files out of the ${esc(ch)} folder and undoes its user.cfg line, so the game uses its own text again.</p>` +
+      (had.length ? `<p>Before the app installed it, there was already a text file there (${esc(had.join(", "))}). That is often an older copy of a pack,
+        which shows wrong or missing names after a patch, so it is not put back unless you ask. A copy stays in the Mods folder.</p>` : "");
+    const btns = [{ label: "Cancel", value: null }];
+    if (had.length) btns.push({ label: "Remove and put the old file back", value: "restore" });
+    btns.push({ label: "Remove", primary: true, value: "remove" });
+    const v = await modal({ title: `Remove ${m.name} from ${ch}`, body, buttons: btns });
+    if (!v) return;
+    restore = v === "restore";
   }
   btn.disabled = true;
-  const call = { install: api.mods_install, reinstall: api.mods_reinstall, remove: api.mods_remove, forget: api.mods_forget }[act];
+  const call = { install: api.mods_install, reinstall: api.mods_reinstall, remove: (x) => api.mods_remove(x, restore), forget: api.mods_forget }[act];
   const r = await run(() => call(id));
   btn.disabled = false;
   if (r) { toast(r.message, "ok"); loadMods(false); }

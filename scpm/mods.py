@@ -519,7 +519,10 @@ class ModManager:
             return {"files": list(written), "cfg": payload.cfg, "skipped_cfg": payload.skipped_cfg,
                     "made_for": payload.made_for, "replaced_others": others, "label": rel.label}
 
-    def remove(self, ch: GameChannel, spec: ModSpec) -> dict:
+    def remove(self, ch: GameChannel, spec: ModSpec, restore: bool = False) -> dict:
+        """Take a pack out. The files it replaced stay in Mods\\_replaced and are only put
+        back with restore=True: often they are an older copy of a pack, which would break
+        text again (seen 2026-12 on PTU with a stale StarStrings)."""
         require_game_closed()
         with self._lock:
             st = self.state()
@@ -537,7 +540,7 @@ class ModManager:
                     else:
                         kept.append(rel_path)
                         continue
-                src = inst.get("replaced", {}).get(rel_path)
+                src = inst.get("replaced", {}).get(rel_path) if restore else None
                 if src and Path(src).exists():
                     _write(p, Path(src).read_bytes())
                     restored.append(rel_path)
@@ -555,7 +558,46 @@ class ModManager:
                         _write(cp, new.encode("utf-8"))
             chs.pop(spec.id, None)
             self._save_state(st)
-            return {"removed": removed, "kept": kept, "restored": restored}
+            set_aside = [] if restore else [r for r, src in inst.get("replaced", {}).items() if Path(src).exists()]
+            return {"removed": removed, "kept": kept, "restored": restored, "set_aside": set_aside}
+
+    # ---- text files nobody installed through the app (e.g. an old pack copied in by hand)
+    def _loc_dir(self, ch: GameChannel) -> Path:
+        return _target(ch, "data/Localization/x").parent
+
+    def leftovers(self, ch: GameChannel) -> list[dict]:
+        root = self._loc_dir(ch)
+        if not root.exists():
+            return []
+        ours = set()
+        for rec in self.state().get(ch.name.upper(), {}).values():
+            ours.update(r.lower() for r in rec.get("files", {}))
+        out = []
+        for p in sorted(root.rglob("*")):
+            if not p.is_file():
+                continue
+            rel = "data/Localization/" + p.relative_to(root).as_posix()
+            if rel.lower() in ours:
+                continue
+            st = p.stat()
+            out.append({"path": rel, "size": st.st_size,
+                        "modified": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d")})
+        return out
+
+    def clear_leftovers(self, ch: GameChannel) -> list[str]:
+        """Move text files the app did not install out of the game folder (kept in Mods\\_replaced)."""
+        require_game_closed()
+        with self._lock:
+            items = self.leftovers(ch)
+            aside = self.root / "_replaced" / ch.name.upper() / (datetime.now().strftime("%Y-%m-%d_%H%M%S") + "_leftover")
+            moved = []
+            for it in items:
+                p = _target(ch, it["path"])
+                _write(aside / it["path"], p.read_bytes())
+                p.unlink()
+                self._prune_dirs(ch, p.parent)
+                moved.append(it["path"])
+            return moved
 
     def _prune_dirs(self, ch: GameChannel, d: Path):
         stop = _target(ch, "data/x").parent

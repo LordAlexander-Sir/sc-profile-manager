@@ -731,7 +731,8 @@
     },
     "mods.remove": {
       "title": "Remove",
-      "summary": "Take the pack's files out of the game folder, put back what was there before, and undo its user.cfg line."
+      "summary": "Take the pack's files out of the game folder and undo its user.cfg line, so the game uses its own text again.",
+      "details": "If a text file was already there before the app installed the pack, it is kept in the Mods folder but not put back unless you pick that in the Remove window: it is often an older pack that shows wrong names after a patch."
     },
     "mods.reinstall": {
       "title": "Reinstall",
@@ -748,6 +749,10 @@
     "app.mods_check_on_start": {
       "title": "Check mods for updates at start-up",
       "summary": "When a pack is installed, ask GitHub once at start-up whether a newer one is out, and warn when the game was patched since."
+    },
+    "mods.clear_leftovers": {
+      "title": "Take them out",
+      "summary": "Move text files the app did not install (often an old pack copied in by hand) out of the game folder, so the game uses its own text. Copies stay in the Mods folder."
     }
   }
 }
