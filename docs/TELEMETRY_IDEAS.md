@@ -53,7 +53,7 @@ answered as: *can it work / what are the limits / might it be flagged*.
   before starting the RSI Launcher (user.cfg lines don't start it on LIVE).
 * **PTU / user.cfg:** `grpc.client.server.enabled = 1`,
   `grpc.client.server.port = 2942`, `server.game.telemetry.enabled = 1`.
-  Reports say CIG switched it off in late 5.0 PTU builds; untested by us.
+  Off on 5.0 PTU 5.0.203: we tested both switches on 2026-12-06 and nothing listened (see section 5).
 
 **Every field, frame by frame.** "LIVE" = in the LIVE 4.10.3 exe (works on
 LIVE today with the env var). "5.0" = only in the 5.0 PTU exe. The .proto
