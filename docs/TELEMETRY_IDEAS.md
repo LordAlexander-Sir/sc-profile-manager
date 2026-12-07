@@ -12,6 +12,9 @@ Files beside this note:
 * `telemetry/dump_sc_schema.py`: our own no-dependency script that pulls the
   schema out of `Bin64\StarCitizen.exe` **on disk** (no memory reads, no
   network). `python -I dump_sc_schema.py "<channel>\Bin64\StarCitizen.exe" out.proto`
+* `telemetry/FIELDS.md`: **every field in the feed**, one row each, with its
+  type, which build has it and its possible values. Start there when asking
+  "does the feed have X?". Made by `telemetry/list_fields.py`.
 
 ---
 
@@ -55,10 +58,18 @@ answered as: *can it work / what are the limits / might it be flagged*.
   `grpc.client.server.port = 2942`, `server.game.telemetry.enabled = 1`.
   Reports say CIG switched it off in late 5.0 PTU builds; untested by us.
 
-**LIVE 4.10 frames:** vehicle (name, class_name, manufacturer, type, is_landed,
-quantum/hydrogen fuel), weapons, events (SPAWN, DEAD, ENTER_SEAT, LEAVE_SEAT,
-RESPAWN, DOWNED; type only, no detail), actor (vitals, locomotion, crew_role,
-seat_name, `uec_balance` int64), force_feedback (incl. `gunfire`), turret.
+The full list, field by field, is in `telemetry/FIELDS.md`. In short:
+
+**LIVE 4.10 frames:** vehicle (name, class_name, manufacturer, type, lights,
+doors open/locked, annunciator lamps pwr/wpn/thr/shld/cool/qdrv/radr/prox/hit/misl,
+power on/off per system, is_landed, gear/VTOL/transformation, IFCS settings
+(coupled, ESP, G-safe, cruise, speed limiter, proximity assist, ...), instruments
+(speed, hydrogen/quantum fuel, g-meter, boost, altitude, radar altitude,
+vertical speed, air density, heading)), weapons (settings, preset, each weapon
+powered/ready, decoy and noise counts), events (SPAWN, DEAD, ENTER_SEAT,
+LEAVE_SEAT, RESPAWN, DOWNED; type only, no detail), actor (vitals, environment,
+locomotion, crew_role, seat_name, `uec_balance` int64), force_feedback (incl.
+`gunfire`), turret.
 
 **5.0 PTU adds:**
 * `actor.state.location`: `hierarchy[]` of `{id, display_name}`, jurisdiction, armistice_zone
@@ -169,6 +180,15 @@ the axis by itself.
   would avoid all of this.
 * An in-game alert like "mining order ready" works the same way and has the same risk.
 
+### 3.10 Cargo ticker (added 2026-12-07)
+A dashboard panel that shows only what to unload and load at the stop you're
+at. Planning stays on the cargo planner web page, which sends its stop list to
+the app; Done ticks sync both ways. Game.log alone gives delivery progress
+("Deliver n/m SCU") and manual stop flipping. Switching by itself on arrival
+needs the feed: `actor.state.location.hierarchy[]`,
+`vehicle.state.quantum_travel.{state, destination}`, `is_landed`. The fields it
+would use are listed in `telemetry/FIELDS.md`.
+
 ---
 
 ## 4. Build order (when the user is ready)
@@ -188,7 +208,10 @@ the axis by itself.
   Launcher fully restarted, game in a ship in the PU: still nothing on 2942.
   So neither switch turns it on in this build. Not yet tried: LIVE itself
   (to confirm the method still works there), and later 5.0 builds.
-* What do location ids look like?
+* What do location ids look like, and is `display_name` filled in with the
+  names the game shows (e.g. "Port Tressler")? Does it match the planner's
+  station names? (Cargo ticker depends on this.)
+* Is `quantum_travel.destination` set while aligning, or only once traveling?
 * What does swapping the tracked contract write to the log and the feed?
 * Do `current_objective.text` and `contract_id` match the log's wording and MissionId?
 * Order and count of `shields.faces[]` on multi-face ships; the 5.0 shield keybinds.
