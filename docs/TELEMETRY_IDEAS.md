@@ -55,20 +55,68 @@ answered as: *can it work / what are the limits / might it be flagged*.
   `grpc.client.server.port = 2942`, `server.game.telemetry.enabled = 1`.
   Reports say CIG switched it off in late 5.0 PTU builds; untested by us.
 
-**LIVE 4.10 frames:** vehicle (name, class_name, manufacturer, type, is_landed,
-quantum/hydrogen fuel), weapons, events (SPAWN, DEAD, ENTER_SEAT, LEAVE_SEAT,
-RESPAWN, DOWNED; type only, no detail), actor (vitals, locomotion, crew_role,
-seat_name, `uec_balance` int64), force_feedback (incl. `gunfire`), turret.
+**Every field, frame by frame.** "LIVE" = in the LIVE 4.10.3 exe (works on
+LIVE today with the env var). "5.0" = only in the 5.0 PTU exe. The .proto
+files beside this note are the exact source.
 
-**5.0 PTU adds:**
-* `actor.state.location`: `hierarchy[]` of `{id, display_name}`, jurisdiction, armistice_zone
-* `tracked_contract`: revision, `details{contract_id, title, giver_name,
-  current_objective.text, objectives_completed/total, ends_at_unix_ms}` (one contract: the tracked one)
-* operator_mode (incl. MINING, SALVAGE, SCANNING, REFUEL, QUANTUM_NAVIGATION), crime_stat, player_name
-* vehicle: quantum_travel `{state, spool_ratio, calibration_ratio, destination,
-  eta_seconds, remaining_distance_m}`, shields `{level, faces[]}`, health, master_mode
-* FrameHeader `{sequence, game_time_unix_ms}`
-* GameFrame `{state, menu_open, game_mode, debug{fps, ping, server perf, shard_id/name, universe_time}}`
+**vehicle.state** (your current ship/vehicle)
+* LIVE: `name`, `class_name`, `manufacturer`, `type` (spaceship, ground, gravlev, boat), `lights_enabled`
+* LIVE: `doors` {open_state opened/closed, lock_state locked/unlocked}
+* LIVE: `annunciators` (warning lights) `pwr, wpn, thr, shld, cool, qdrv, radr, prox, hit, misl`,
+  each nominal / off / minor flashing / minor on / major flashing / major on
+* LIVE: `power` on/off per system: powerplants, engines, weapons, coolers,
+  life_support, gravity_generators, sensors, shield_generators, shield_emitters
+* LIVE: `flight.state`: `is_landed`, `gear`, `vtol`, `transformation`
+  (retracted / deploying / deployed / retracting), so a landing-gear switch can show the real state
+* LIVE: `flight.instruments`: `speed`, `hydrogen_fuel`, `quantum_fuel`,
+  `g_meter` {current, max}, `boost` {engaged, output, reserves, critical},
+  `altitude`, `radar_altitude`, `vertical_speed_indicator`, `atmospheric_density`, `heading`
+* LIVE: `flight.settings` (each IFCS one as {enabled, active}): coupled, ESP,
+  gravity compensation, G-safe, cruise mode, speed limiter, proximity assist,
+  proximity assist landing, stability, core, wind compensation, command behaviour;
+  plus booleans: spacebrake enables boost, advanced HUD (SCM / NAV), HUD labels,
+  course prediction, G-safe disabled by boost, light amplification
+* 5.0: `shields` {level, faces[]}, `health`, `master_mode` {mode NAV/SCM/STEALTH, spooled},
+  `quantum_travel` {state off/idle/aligning/traveling/cooldown, spool_ratio,
+  calibration_ratio, destination, eta_seconds, remaining_distance_m}
+
+**weapons** (LIVE)
+* `preset_index`, `preset_name`
+* `weapons[]`: {name, is_powered, ready_to_fire, contained_in_preset}
+* `countermeasures[]`: {type decoy/noise, amount}, so decoy and noise counts are real numbers, no estimate needed
+* `settings`: fallback convergence distance, magnified UI, precision lines,
+  staggered fire, lag pips, single pips, fading pips, gimbals locked
+* No ammo count for guns and no missile count.
+
+**actor** (you, the player)
+* LIVE `state`: `locomotion` (on foot, EVA, seated), `crew_role` (pilot, gunner, crew), `seat_name`, `uec_balance`
+* 5.0 `state`: `operator_mode` (inactive, flight, combat, turret, missile, scanning,
+  mining, quantum navigation, refuel, salvage), `location` {hierarchy[] of {id, display_name},
+  jurisdiction, armistice_zone}, `tracked_contract` {revision, details{contract_id, title,
+  giver_name, current_objective.text, objectives_completed/total, ends_at_unix_ms}}
+  (only the one contract you are tracking), `crime_stat`, `player_name`
+* LIVE `vitals`: health, oxygen, hunger, thirst, body_temperature (each {current, max}),
+  heart_rate, gravity, pressure, intoxication_level
+* LIVE `environment`: external_temperature, ambient_radiation_rate, breathable_atmosphere
+
+**events** (LIVE): SPAWN, DEAD, ENTER_SEAT, LEAVE_SEAT, RESPAWN, DOWNED. Type
+only: no who, what or where.
+
+**force_feedback** (LIVE): `gunfire`, `stick_shaker`, and angular/linear
+{resistance, damping} per x/y/z axis. Meant for force-feedback sticks.
+
+**turret** (LIVE): `light_amplification` only.
+
+**header** (5.0): `sequence`, `game_time_unix_ms`.
+
+**game** (5.0): `state` (front end, loading, in game), `menu_open`, `game_mode`,
+`debug` {fps, frame_time_ms, main/render thread ms, gpu_ms, vram {used, budget},
+network {ping_ms, packet_loss_percent, bits in/out per second}, server {fps,
+min/max frame time, hitch_count}, universe_time_unix_ms, shard_id, shard_name}.
+
+**Services:** LIVE has only `TelemetryStream`. 5.0 adds `TriggerGameAction`
+(status OK, unknown action, map inactive, rate limited, failed, hold not
+allowed, filtered) and `ListTriggerableActions` ({action_name, category, holdable}).
 
 **Not in the feed or the log anywhere:** cargo/SCU loaded, targets ("what am I
 looking at"), mining rock data, mining laser power, scan aperture, chat, kills.
