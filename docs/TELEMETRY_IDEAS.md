@@ -12,6 +12,9 @@ Files beside this note:
 * `telemetry/dump_sc_schema.py`: our own no-dependency script that pulls the
   schema out of `Bin64\StarCitizen.exe` **on disk** (no memory reads, no
   network). `python -I dump_sc_schema.py "<channel>\Bin64\StarCitizen.exe" out.proto`
+* `telemetry/FIELDS.md`: **every field in the feed**, one row each, with its
+  type, which build has it and its possible values. Start there when asking
+  "does the feed have X?". Made by `telemetry/list_fields.py`.
 
 ---
 
@@ -57,7 +60,8 @@ answered as: *can it work / what are the limits / might it be flagged*.
 
 **Every field, frame by frame.** "LIVE" = in the LIVE 4.10.3 exe (works on
 LIVE today with the env var). "5.0" = only in the 5.0 PTU exe. The .proto
-files beside this note are the exact source.
+files beside this note are the exact source, and `telemetry/FIELDS.md` has
+the same fields as one table (path, type, build, values).
 
 **vehicle.state** (your current ship/vehicle)
 * LIVE: `name`, `class_name`, `manufacturer`, `type` (spaceship, ground, gravlev, boat), `lights_enabled`
@@ -217,6 +221,15 @@ the axis by itself.
   would avoid all of this.
 * An in-game alert like "mining order ready" works the same way and has the same risk.
 
+### 3.10 Cargo ticker (added 2026-12-07)
+A dashboard panel that shows only what to unload and load at the stop you're
+at. Planning stays on the cargo planner web page, which sends its stop list to
+the app; Done ticks sync both ways. Game.log alone gives delivery progress
+("Deliver n/m SCU") and manual stop flipping. Switching by itself on arrival
+needs the feed: `actor.state.location.hierarchy[]`,
+`vehicle.state.quantum_travel.{state, destination}`, `is_landed`. The fields it
+would use are listed in `telemetry/FIELDS.md`.
+
 ---
 
 ## 4. Build order (when the user is ready)
@@ -236,7 +249,16 @@ the axis by itself.
   Launcher fully restarted, game in a ship in the PU: still nothing on 2942.
   So neither switch turns it on in this build. Not yet tried: LIVE itself
   (to confirm the method still works there), and later 5.0 builds.
-* What do location ids look like?
+  **PTU 5.0.204.2578 (changelist 13371922), tested 2026-12-08: still off.**
+  Game.log shows the USER.cfg telemetry lines were read, then
+  `GRPC Server: No services configured`; nothing listens on 2942. Its
+  schema, dumped from the new exe, is identical to 5.0.203 (no new fields).
+  Community reports say the feed has been off on PTU since late November
+  and still works on LIVE.
+* What do location ids look like, and is `display_name` filled in with the
+  names the game shows (e.g. "Port Tressler")? Does it match the planner's
+  station names? (Cargo ticker depends on this.)
+* Is `quantum_travel.destination` set while aligning, or only once traveling?
 * What does swapping the tracked contract write to the log and the feed?
 * Do `current_objective.text` and `contract_id` match the log's wording and MissionId?
 * Order and count of `shields.faces[]` on multi-face ships; the 5.0 shield keybinds.
