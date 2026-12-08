@@ -249,6 +249,12 @@ would use are listed in `telemetry/FIELDS.md`.
   Launcher fully restarted, game in a ship in the PU: still nothing on 2942.
   So neither switch turns it on in this build. Not yet tried: LIVE itself
   (to confirm the method still works there), and later 5.0 builds.
+  **PTU 5.0.204.2578 (changelist 13371922), tested 2026-12-08: still off.**
+  Game.log shows the USER.cfg telemetry lines were read, then
+  `GRPC Server: No services configured`; nothing listens on 2942. Its
+  schema, dumped from the new exe, is identical to 5.0.203 (no new fields).
+  Community reports say the feed has been off on PTU since late November
+  and still works on LIVE.
 * What do location ids look like, and is `display_name` filled in with the
   names the game shows (e.g. "Port Tressler")? Does it match the planner's
   station names? (Cargo ticker depends on this.)

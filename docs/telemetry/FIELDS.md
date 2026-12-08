@@ -6,6 +6,9 @@ taken from the two schemas in this folder:
 * `sc_telemetry_LIVE_4.10.201.48085.proto` (LIVE 4.10)
 * `sc_telemetry_PTU_5.0.203.55743.proto` (PTU 5.0.203)
 
+PTU 5.0.204.2578 (checked 2026-12-08) has exactly the same schema as
+5.0.203: no fields or calls added, removed or changed.
+
 **This is the schema, not observed data.** The feed was off in PTU 5.0.203
 when we tested (see `../TELEMETRY_IDEAS.md`, section 5), so we have never seen
 real values. What a field holds is read from its name. Whether it is filled in,
