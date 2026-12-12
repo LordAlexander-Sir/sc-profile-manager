@@ -7,8 +7,9 @@ taken from the two schemas in this folder:
 * `sc_telemetry_PTU_5.0.203.55743.proto` (PTU 5.0.203)
 
 PTU 5.0.204.2578 (checked 2026-12-08), 5.0.204.23110 (changelist
-13392454, checked 2026-12-10) and 5.0.204.35660 (changelist 13405004,
-checked 2026-12-11) have exactly the same schema as
+13392454, checked 2026-12-10), 5.0.204.35660 (changelist 13405004,
+checked 2026-12-11) and 5.0.204.47090 (changelist 13416434, checked
+2026-12-12) have exactly the same schema as
 5.0.203: no fields or calls added, removed or changed.
 
 **This is the schema, not observed data.** The feed was off in PTU 5.0.203
