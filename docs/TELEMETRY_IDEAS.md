@@ -255,6 +255,16 @@ would use are listed in `telemetry/FIELDS.md`.
   schema, dumped from the new exe, is identical to 5.0.203 (no new fields).
   Community reports say the feed has been off on PTU since late November
   and still works on LIVE.
+  **PTU changelist 13381898, tested 2026-12-09: still off** (nothing on
+  2942 from a pilot seat). GameGlass's data page that day: LIVE Active,
+  PTU Disabled. No CIG reply yet in the Ask the Devs threads.
+  **PTU changelist 13392454 (exe 5.0.204.23110), dumped 2026-12-10:**
+  schema still identical to 5.0.203.
+  **PTU changelist 13405004 (exe 5.0.204.35660), tested 2026-12-11:
+  still off** (nothing on 2942 from a pilot seat); schema still identical
+  to 5.0.203.
+  **PTU changelist 13416434 (exe 5.0.204.47090), dumped 2026-12-12:**
+  schema still identical to 5.0.203.
 * What do location ids look like, and is `display_name` filled in with the
   names the game shows (e.g. "Port Tressler")? Does it match the planner's
   station names? (Cargo ticker depends on this.)
